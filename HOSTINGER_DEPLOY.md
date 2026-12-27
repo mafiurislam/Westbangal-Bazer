@@ -28,5 +28,5 @@ php artisan db:seed --force
 
 ## 3. Admin Login
 - **URL**: `https://your-domain.com/admin/login`
-- **Email**: `admin@westbengalbazar.local`
-- **Password**: `Admin@123` (change this in production or add a new admin user).
+- **Username**: `admin12345`
+- **Password**: `admin123` (change this in production or add a new admin user).

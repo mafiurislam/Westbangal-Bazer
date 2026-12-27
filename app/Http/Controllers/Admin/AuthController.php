@@ -25,7 +25,7 @@ class AuthController extends Controller
     public function login(Request $request): RedirectResponse
     {
         $credentials = $request->validate([
-            'email' => ['required', 'email'],
+            'username' => ['required', 'string'],
             'password' => ['required', 'string'],
         ]);
 
@@ -36,8 +36,8 @@ class AuthController extends Controller
         }
 
         return back()->withErrors([
-            'email' => 'Invalid email or password.',
-        ])->onlyInput('email');
+            'username' => 'Invalid username or password.',
+        ])->onlyInput('username');
     }
 
     public function logout(Request $request): RedirectResponse

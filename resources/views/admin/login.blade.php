@@ -8,8 +8,8 @@
         body {
             margin: 0;
             min-height: 100vh;
-            font-family: 'Poppins', sans-serif;
-            background: linear-gradient(135deg, #090e23 0%, #3b0a22 55%, #0c1229 100%);
+            font-family: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #061024 0%, #0f2942 55%, #06281e 100%);
             display: flex;
             align-items: center;
             justify-content: center;
@@ -56,7 +56,7 @@
             border: none;
             border-radius: 10px;
             background: linear-gradient(135deg, #f59e0b, #d97706);
-            color: #ffffff;
+            color: #0f172a;
             font-weight: 800;
             font-size: 0.95rem;
             cursor: pointer;
@@ -76,22 +76,22 @@
         <div class="login-head">
             <img src="{{ asset(ltrim($settings['logo_path'] ?? 'images/logo-emblem.jpg', '/')) }}" alt="Logo">
             <h1>{{ $settings['site_name'] ?? 'West Bengal Bazar' }}</h1>
-            <p style="margin:0; font-size:0.82rem; color:#64748b;">Admin Dashboard Sign In</p>
+            <p style="margin:0; font-size:0.82rem; color:#64748b;">Admin Portal Sign In</p>
         </div>
 
         @if ($errors->any())
             <div class="err">{{ $errors->first() }}</div>
         @endif
 
-        <form method="POST" action="{{ route('admin.login.post') }}">
+        <form method="POST" action="{{ route('admin.login.post') }}" autocomplete="off">
             @csrf
             <div class="field">
-                <label>Admin Email</label>
-                <input type="email" name="email" value="{{ old('email', 'admin@westbengalbazar.local') }}" required autofocus>
+                <label>Username</label>
+                <input type="text" name="username" value="{{ old('username') }}" placeholder="Enter username" autocomplete="off" required autofocus>
             </div>
             <div class="field">
                 <label>Password</label>
-                <input type="password" name="password" required>
+                <input type="password" name="password" value="" placeholder="Enter password" autocomplete="new-password" required>
             </div>
             <div class="field" style="display:flex; align-items:center; gap:8px;">
                 <input type="checkbox" name="remember" id="remember" style="width:auto;">
@@ -101,8 +101,7 @@
         </form>
 
         <div style="margin-top:16px; text-align:center; font-size:0.78rem; color:#64748b;">
-            Default local login: <code>admin@westbengalbazar.local</code> / <code>Admin@123</code><br>
-            <a href="{{ route('home') }}" style="color:#1e3a8a; font-weight:700; display:inline-block; margin-top:8px;">← Back to Public Portal</a>
+            <a href="{{ route('home') }}" style="color:#1e3a8a; font-weight:700; display:inline-block;">← Back to Website</a>
         </div>
     </div>
 </body>

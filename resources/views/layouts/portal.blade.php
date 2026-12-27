@@ -31,7 +31,6 @@
                 <a href="{{ route('jodi.record', 'west-bengal-bazar') }}" class="{{ request()->routeIs('jodi.record') ? 'active' : '' }}">🔢 Jodi Chart</a>
                 <a href="{{ route('search') }}" class="{{ request()->routeIs('search') ? 'active' : '' }}">🔍 Search</a>
                 <a href="{{ route('blog.index') }}" class="{{ request()->routeIs('blog.*') ? 'active' : '' }}">Blog</a>
-                <a href="{{ route('admin.dashboard') }}" class="wb-nav-admin">⚙ Admin</a>
             </nav>
         </div>
     </header>
@@ -91,7 +90,6 @@
                 <a href="{{ route('page.show', 'cookie-policy') }}">Cookie Policy</a>
                 <a href="{{ route('page.show', 'about-us') }}">About Us</a>
                 <a href="{{ route('blog.index') }}">Blog</a>
-                <a href="{{ route('admin.dashboard') }}">Admin Dashboard</a>
             </div>
 
             <div style="font-size: 0.8rem; color: #94a3b8;">

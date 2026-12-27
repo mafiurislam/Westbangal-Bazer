@@ -31,7 +31,14 @@ class WestBengalBazarTest extends TestCase
             ->assertSee('AAJ KYA PASS HUA')
             ->assertSee('WEST BENGAL BAZAR / পশ্চিমবঙ্গ বাজার')
             ->assertDontSee('MAIN BAZAR')
-            ->assertDontSee('Main Bazar');
+            ->assertDontSee('Main Bazar')
+            ->assertDontSee('/admin/login')
+            ->assertDontSee('Admin Dashboard');
+
+        $this->get('/admin/login')->assertOk()
+            ->assertDontSee('admin12345')
+            ->assertDontSee('admin123')
+            ->assertDontSee('Admin@123');
 
         $this->get('/panel-chart-record/west-bengal-bazar')->assertOk()
             ->assertSee('WEST BENGAL BAZAR PANEL CHART')
@@ -77,6 +84,11 @@ class WestBengalBazarTest extends TestCase
         $dayMarket = Market::query()->where('slug', 'west-bengal-day')->firstOrFail();
 
         $this->get('/admin')->assertRedirect('/admin/login');
+
+        $this->post('/admin/login', [
+            'username' => 'admin12345',
+            'password' => 'admin123',
+        ])->assertRedirect('/admin');
 
         $this->actingAs($admin)->post('/admin/publish-result', [
             'market_id' => $nightMarket->id,
