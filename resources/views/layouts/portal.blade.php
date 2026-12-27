@@ -96,7 +96,7 @@
 
             <div style="font-size: 0.8rem; color: #94a3b8;">
                 POWERED BY <strong style="color: #fde047;">{{ strtoupper($settings['site_name'] ?? 'WEST BENGAL BAZAR') }}</strong><br>
-                {{ $settings['copyright_text'] ?? 'Copyright © 2024 - 2026 West Bengal Bazar. All Rights Reserved.' }}
+                {{ $settings['copyright_text'] ?? 'Copyright © 2024 - 2027 West Bengal Bazar. All Rights Reserved.' }}
             </div>
         </div>
     </footer>

@@ -55,7 +55,7 @@ class DatabaseSeeder extends Seeder
             ]),
             'disclaimer_text' => 'West Bengal Bazar provides market result records, historical panel charts, jodi charts, and statistical tips & tricks strictly for informational, analytical, and entertainment purposes. Visitors are advised to verify applicable local laws.',
             'seo_summary' => 'West Bengal Bazar brings you the fastest live Day & Night market results, West Bengal Bazar Panel Chart, Jodi Record, Starline, Golden Ank, Final Ank, Blog Guides, and 220 Pana reference charts.',
-            'copyright_text' => 'Copyright © 2024 - 2026 West Bengal Bazar. All Rights Reserved.',
+            'copyright_text' => 'Copyright © 2024 - 2027 West Bengal Bazar. All Rights Reserved.',
             'contact_email' => 'support@westbengalbazar.local',
             'contact_phone' => '+91 98300 00000',
         ];
