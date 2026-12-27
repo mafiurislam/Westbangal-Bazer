@@ -1,0 +1,551 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\BlogPost;
+use App\Models\ContactMessage;
+use App\Models\FreeGuessing;
+use App\Models\Market;
+use App\Models\Page;
+use App\Models\PanelEntry;
+use App\Models\PanelWeek;
+use App\Models\SiteSetting;
+use App\Models\StarlineEntry;
+use App\Models\TipTrick;
+use App\Models\WeeklyFixRow;
+use App\Services\MatkaResultService;
+use Carbon\Carbon;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Str;
+use Illuminate\View\View;
+
+class DashboardController extends Controller
+{
+    public function index(): View
+    {
+        $settings = SiteSetting::allAsMap();
+        $markets = Market::query()->orderBy('sort_order')->orderBy('id')->get();
+        $stats = [
+            'markets' => $markets->count(),
+            'active_markets' => $markets->where('is_active', true)->count(),
+            'weeks' => PanelWeek::query()->count(),
+            'entries' => PanelEntry::query()->count(),
+            'tips' => StarlineEntry::query()->count() + WeeklyFixRow::query()->count(),
+            'unread_messages' => ContactMessage::query()->where('is_read', false)->count(),
+        ];
+
+        $recentEntries = PanelEntry::query()
+            ->with('market')
+            ->orderByDesc('updated_at')
+            ->take(10)
+            ->get();
+
+        return view('admin.dashboard', compact('settings', 'markets', 'stats', 'recentEntries'));
+    }
+
+    public function publishResult(Request $request, MatkaResultService $service): RedirectResponse
+    {
+        $validated = $request->validate([
+            'market_id' => ['required', 'exists:markets,id'],
+            'entry_date' => ['required', 'date'],
+            'open_patti' => ['nullable', 'regex:/^\d{3}$/'],
+            'close_patti' => ['nullable', 'regex:/^\d{3}$/'],
+            'jodi_override' => ['nullable', 'regex:/^(\d{1,2}|\*\*)$/'],
+            'color_mode' => ['required', 'in:auto,red,black,green'],
+            'is_holiday' => ['nullable', 'boolean'],
+            'mark_live' => ['nullable', 'boolean'],
+        ]);
+
+        $market = Market::query()->findOrFail($validated['market_id']);
+        $isHoliday = $request->boolean('is_holiday');
+
+        if (! $isHoliday && empty($validated['open_patti'])) {
+            return back()->withErrors(['open_patti' => 'Enter a 3-digit Open Patti or mark the day as Holiday.'])->withInput();
+        }
+
+        $entry = $service->publishResult(
+            market: $market,
+            dateString: $validated['entry_date'],
+            openPatti: $validated['open_patti'] ?? null,
+            closePatti: $validated['close_patti'] ?? null,
+            isHoliday: $isHoliday,
+            colorMode: $validated['color_mode'],
+            markLive: $request->boolean('mark_live', true),
+            overrideJodi: $validated['jodi_override'] ?? null,
+        );
+
+        $freshMarket = $market->fresh();
+        if (! $isHoliday && $freshMarket->jodi) {
+            $sessionTag = strtoupper($freshMarket->session_type ?? 'DAY');
+            $passLine = "{$freshMarket->name} ({$sessionTag}) => {$freshMarket->formatted_result} Pass!";
+            $existingPass = SiteSetting::getValue('aaj_kya_pass', '');
+            $lines = array_values(array_filter(explode("\n", (string) $existingPass), fn ($l) => ! str_starts_with(trim($l), $freshMarket->name)));
+            array_unshift($lines, $passLine);
+            SiteSetting::setValue('aaj_kya_pass', implode("\n", array_slice($lines, 0, 6)));
+        }
+
+        return back()->with('success', "Published {$market->name} result ({$freshMarket->formatted_result}) for {$entry->entry_date->format('d/m/Y')} and synced Panel, Jodi & Live Result feeds!");
+    }
+
+    public function markets(): View
+    {
+        $settings = SiteSetting::allAsMap();
+        $markets = Market::query()->orderBy('sort_order')->orderBy('id')->get();
+
+        return view('admin.markets', compact('settings', 'markets'));
+    }
+
+    public function storeMarket(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:100'],
+            'slug' => ['nullable', 'string', 'max:120', 'unique:markets,slug'],
+            'session_type' => ['required', 'in:morning,day,night'],
+            'days_per_week' => ['required', 'integer', 'min:5', 'max:7'],
+            'open_time' => ['required', 'string', 'max:32'],
+            'close_time' => ['required', 'string', 'max:32'],
+            'live_status' => ['required', 'in:declared,open_only,live,loading,holiday'],
+            'final_ank' => ['nullable', 'string', 'max:8'],
+            'sort_order' => ['nullable', 'integer', 'min:0'],
+        ]);
+
+        Market::query()->create([
+            'name' => strtoupper($validated['name']),
+            'slug' => $validated['slug'] ? Str::slug($validated['slug']) : Str::slug($validated['name']),
+            'session_type' => $validated['session_type'],
+            'days_per_week' => $validated['days_per_week'],
+            'open_time' => $validated['open_time'],
+            'close_time' => $validated['close_time'],
+            'live_status' => $validated['live_status'],
+            'final_ank' => $validated['final_ank'] ?? null,
+            'is_highlighted' => $request->boolean('is_highlighted'),
+            'is_featured' => $request->boolean('is_featured'),
+            'is_active' => $request->boolean('is_active', true),
+            'sort_order' => $validated['sort_order'] ?? 50,
+            'last_result_at' => now(),
+        ]);
+
+        return back()->with('success', 'New market created successfully.');
+    }
+
+    public function updateMarket(Request $request, Market $market): RedirectResponse
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:100'],
+            'session_type' => ['required', 'in:morning,day,night'],
+            'open_time' => ['required', 'string', 'max:32'],
+            'close_time' => ['required', 'string', 'max:32'],
+            'days_per_week' => ['required', 'integer', 'min:5', 'max:7'],
+            'live_status' => ['required', 'in:declared,open_only,live,loading,holiday'],
+            'open_patti' => ['nullable', 'string', 'max:8'],
+            'jodi' => ['nullable', 'string', 'max:8'],
+            'close_patti' => ['nullable', 'string', 'max:8'],
+            'final_ank' => ['nullable', 'string', 'max:8'],
+            'sort_order' => ['required', 'integer', 'min:0'],
+        ]);
+
+        $market->update([
+            'name' => strtoupper($validated['name']),
+            'session_type' => $validated['session_type'],
+            'open_time' => $validated['open_time'],
+            'close_time' => $validated['close_time'],
+            'days_per_week' => $validated['days_per_week'],
+            'live_status' => $validated['live_status'],
+            'open_patti' => $validated['open_patti'],
+            'jodi' => $validated['jodi'],
+            'close_patti' => $validated['close_patti'],
+            'final_ank' => $validated['final_ank'],
+            'sort_order' => $validated['sort_order'],
+            'is_highlighted' => $request->boolean('is_highlighted'),
+            'is_featured' => $request->boolean('is_featured'),
+            'is_active' => $request->boolean('is_active'),
+            'last_result_at' => now(),
+        ]);
+
+        return back()->with('success', "Market {$market->name} updated.");
+    }
+
+    public function destroyMarket(Market $market): RedirectResponse
+    {
+        $name = $market->name;
+        $market->delete();
+
+        return back()->with('success', "Market {$name} and its chart history deleted.");
+    }
+
+    public function panelEditor(Request $request): View
+    {
+        $settings = SiteSetting::allAsMap();
+        $markets = Market::query()->orderBy('sort_order')->get();
+        $selectedSlug = $request->query('market', 'west-bengal-bazar');
+        $market = $markets->firstWhere('slug', $selectedSlug) ?? $markets->first();
+
+        $weeks = $market
+            ? $market->panelWeeks()->with('entries')->orderByDesc('week_start')->paginate(20)->withQueryString()
+            : collect();
+
+        return view('admin.panel-editor', compact('settings', 'markets', 'market', 'weeks'));
+    }
+
+    public function storeWeek(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'market_id' => ['required', 'exists:markets,id'],
+            'week_start' => ['required', 'date'],
+        ]);
+
+        $market = Market::query()->findOrFail($validated['market_id']);
+        $start = Carbon::parse($validated['week_start'])->startOfWeek(Carbon::MONDAY);
+        $end = $start->copy()->addDays($market->days_per_week - 1);
+
+        $week = PanelWeek::query()
+            ->where('market_id', $market->id)
+            ->whereDate('week_start', $start->toDateString())
+            ->first();
+
+        if (! $week) {
+            PanelWeek::query()->create([
+                'market_id' => $market->id,
+                'week_start' => $start->toDateString(),
+                'week_end' => $end->toDateString(),
+                'date_label' => $start->format('d/m/Y').'to'.$end->format('d/m/Y'),
+            ]);
+        }
+
+        return back()->with('success', "Week {$start->format('d/m/Y')} added to {$market->name}.");
+    }
+
+    public function updateEntry(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'panel_week_id' => ['required', 'exists:panel_weeks,id'],
+            'day_index' => ['required', 'integer', 'min:1', 'max:7'],
+            'open_patti' => ['nullable', 'string', 'max:8'],
+            'jodi' => ['nullable', 'string', 'max:8'],
+            'close_patti' => ['nullable', 'string', 'max:8'],
+            'color_mode' => ['required', 'in:auto,red,black,green'],
+            'is_holiday' => ['nullable', 'boolean'],
+            'is_live' => ['nullable', 'boolean'],
+        ]);
+
+        $week = PanelWeek::query()->with('market')->findOrFail($validated['panel_week_id']);
+        $isHoliday = $request->boolean('is_holiday');
+        $entryDate = $week->week_start->copy()->addDays($validated['day_index'] - 1);
+
+        $open = $isHoliday ? '***' : ($validated['open_patti'] ?: null);
+        $close = $isHoliday ? '***' : ($validated['close_patti'] ?: null);
+        $jodi = $isHoliday ? '**' : ($validated['jodi'] ?: MatkaResultService::calculateJodi($open, $close));
+
+        if ($request->boolean('is_live')) {
+            PanelEntry::query()->where('market_id', $week->market_id)->update(['is_live' => false]);
+        }
+
+        PanelEntry::query()->updateOrCreate(
+            ['panel_week_id' => $week->id, 'day_index' => $validated['day_index']],
+            [
+                'market_id' => $week->market_id,
+                'entry_date' => $entryDate->toDateString(),
+                'open_patti' => $open,
+                'jodi' => $jodi,
+                'close_patti' => $close,
+                'is_holiday' => $isHoliday,
+                'color_mode' => $validated['color_mode'],
+                'is_live' => $request->boolean('is_live'),
+            ]
+        );
+
+        return back()->with('success', 'Panel cell updated.');
+    }
+
+    public function deleteWeek(PanelWeek $week): RedirectResponse
+    {
+        $week->delete();
+
+        return back()->with('success', 'Weekly row removed.');
+    }
+
+    public function tips(): View
+    {
+        $settings = SiteSetting::allAsMap();
+        $markets = Market::query()->orderBy('sort_order')->get();
+        $tips = TipTrick::query()->with('market')->orderByDesc('tip_date')->orderByDesc('id')->paginate(15);
+
+        return view('admin.tips', compact('settings', 'markets', 'tips'));
+    }
+
+    public function storeTip(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'market_id' => ['required', 'exists:markets,id'],
+            'tip_date' => ['required', 'date'],
+            'super_jodi' => ['required', 'string', 'max:60'],
+            'note_badge' => ['required', 'string', 'max:40'],
+            'first_vals' => ['required', 'array', 'size:6'],
+            'first_colors' => ['required', 'array', 'size:6'],
+            'run_vals' => ['required', 'array', 'size:6'],
+            'run_colors' => ['required', 'array', 'size:6'],
+        ]);
+
+        $firstTurn = [];
+        $runningTurn = [];
+        for ($i = 0; $i < 6; $i++) {
+            $firstTurn[] = [
+                'val' => $validated['first_vals'][$i] ?: '**',
+                'color' => $validated['first_colors'][$i] ?: 'white',
+            ];
+            $runningTurn[] = [
+                'val' => $validated['run_vals'][$i] ?: '??',
+                'color' => $validated['run_colors'][$i] ?: 'white',
+            ];
+        }
+
+        TipTrick::query()->create([
+            'market_id' => $validated['market_id'],
+            'tip_date' => $validated['tip_date'],
+            'first_turn' => $firstTurn,
+            'running_turn' => $runningTurn,
+            'super_jodi' => $validated['super_jodi'],
+            'note_badge' => $validated['note_badge'],
+            'is_active' => true,
+        ]);
+
+        return back()->with('success', 'Daily Tips & Tricks card added.');
+    }
+
+    public function deleteTip(TipTrick $tip): RedirectResponse
+    {
+        $tip->delete();
+
+        return back()->with('success', 'Tips & Tricks card deleted.');
+    }
+
+    public function settings(): View
+    {
+        $settings = SiteSetting::allAsMap();
+        $markets = Market::query()->orderBy('sort_order')->get();
+
+        return view('admin.settings', compact('settings', 'markets'));
+    }
+
+    public function updateSettings(Request $request): RedirectResponse
+    {
+        $keys = [
+            'site_name',
+            'site_tagline',
+            'hero_title',
+            'hero_subtitle',
+            'ticker_notice',
+            'golden_ank',
+            'final_ank_ticker',
+            'primary_market_slug',
+            'aaj_kya_pass',
+            'disclaimer_text',
+            'seo_summary',
+            'copyright_text',
+            'contact_email',
+            'contact_phone',
+        ];
+
+        foreach ($keys as $key) {
+            if ($request->has($key)) {
+                SiteSetting::setValue($key, $request->input($key));
+            }
+        }
+
+        if ($request->hasFile('logo_file')) {
+            $request->validate(['logo_file' => ['image', 'max:2048']]);
+            $file = $request->file('logo_file');
+            $filename = 'logo-'.time().'.'.$file->getClientOriginalExtension();
+            $file->move(public_path('images'), $filename);
+            SiteSetting::setValue('logo_path', '/images/'.$filename);
+        }
+
+        if ($request->hasFile('banner_file')) {
+            $request->validate(['banner_file' => ['image', 'max:4096']]);
+            $file = $request->file('banner_file');
+            $filename = 'banner-'.time().'.'.$file->getClientOriginalExtension();
+            $file->move(public_path('images'), $filename);
+            SiteSetting::setValue('banner_path', '/images/'.$filename);
+        }
+
+        return back()->with('success', 'Site settings, branding & banners updated.');
+    }
+
+    public function pages(): View
+    {
+        $settings = SiteSetting::allAsMap();
+        $pages = Page::query()->orderBy('id')->get();
+        $messages = ContactMessage::query()->orderByDesc('created_at')->get();
+
+        return view('admin.pages', compact('settings', 'pages', 'messages'));
+    }
+
+    public function updatePage(Request $request, Page $page): RedirectResponse
+    {
+        $validated = $request->validate([
+            'title' => ['required', 'string', 'max:160'],
+            'content' => ['required', 'string'],
+        ]);
+
+        $page->update($validated);
+
+        return back()->with('success', "Page '{$page->title}' updated.");
+    }
+
+    public function markMessageRead(ContactMessage $message): RedirectResponse
+    {
+        $message->update(['is_read' => true]);
+
+        return back()->with('success', 'Message marked as read.');
+    }
+
+    public function resultWidgets(): View
+    {
+        $settings = SiteSetting::allAsMap();
+        $starlines = StarlineEntry::query()->orderBy('board_name')->orderBy('sort_order')->get();
+        $guessings = FreeGuessing::query()->orderBy('sort_order')->get();
+        $fixBoards = WeeklyFixRow::query()->orderBy('board_title')->orderBy('sort_order')->get()->groupBy('board_title');
+
+        return view('admin.result-widgets', compact('settings', 'starlines', 'guessings', 'fixBoards'));
+    }
+
+    public function updateFixRow(Request $request, WeeklyFixRow $fixRow): RedirectResponse
+    {
+        $validated = $request->validate([
+            'ank' => ['required', 'array', 'size:4'],
+            'pana' => ['required', 'array', 'size:4'],
+            'jodi' => ['required', 'array', 'size:4'],
+        ]);
+
+        $pairs = [];
+        for ($i = 0; $i < 4; $i++) {
+            $pairs[] = [
+                'ank' => $validated['ank'][$i],
+                'pana' => $validated['pana'][$i],
+                'jodi' => $validated['jodi'][$i],
+            ];
+        }
+
+        $fixRow->update(['pairs' => $pairs]);
+
+        return back()->with('success', "Updated fix row {$fixRow->day_label} for {$fixRow->board_title}.");
+    }
+
+    public function blog(): View
+    {
+        $settings = SiteSetting::allAsMap();
+        $posts = BlogPost::query()->orderByDesc('published_at')->get();
+
+        return view('admin.blog', compact('settings', 'posts'));
+    }
+
+    public function storeBlog(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'title' => ['required', 'string', 'max:180'],
+            'category' => ['required', 'string', 'max:60'],
+            'excerpt' => ['required', 'string', 'max:400'],
+            'content' => ['required', 'string'],
+        ]);
+
+        BlogPost::query()->create([
+            'title' => $validated['title'],
+            'slug' => Str::slug($validated['title']).'-'.substr((string) time(), -4),
+            'category' => $validated['category'],
+            'image_path' => '/images/hero-banner.jpg',
+            'excerpt' => $validated['excerpt'],
+            'content' => $validated['content'],
+            'is_published' => true,
+            'published_at' => now(),
+        ]);
+
+        return back()->with('success', 'Blog article published.');
+    }
+
+    public function deleteBlog(BlogPost $post): RedirectResponse
+    {
+        $post->delete();
+
+        return back()->with('success', 'Blog article deleted.');
+    }
+
+    public function storeStarline(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'board_name' => ['required', 'string', 'max:80'],
+            'slot_time' => ['required', 'string', 'max:32'],
+            'result_value' => ['required', 'string', 'max:32'],
+            'sort_order' => ['nullable', 'integer', 'min:0'],
+        ]);
+
+        StarlineEntry::query()->create([
+            'board_name' => strtoupper($validated['board_name']),
+            'slot_time' => $validated['slot_time'],
+            'result_value' => $validated['result_value'],
+            'sort_order' => $validated['sort_order'] ?? 10,
+        ]);
+
+        return back()->with('success', 'Starline slot added.');
+    }
+
+    public function updateStarline(Request $request, StarlineEntry $starline): RedirectResponse
+    {
+        $validated = $request->validate([
+            'slot_time' => ['required', 'string', 'max:32'],
+            'result_value' => ['required', 'string', 'max:32'],
+            'sort_order' => ['required', 'integer', 'min:0'],
+        ]);
+
+        $starline->update($validated);
+
+        return back()->with('success', "Updated {$starline->board_name} ({$starline->slot_time}).");
+    }
+
+    public function deleteStarline(StarlineEntry $starline): RedirectResponse
+    {
+        $starline->delete();
+
+        return back()->with('success', 'Starline slot deleted.');
+    }
+
+    public function storeGuessing(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'market_name' => ['required', 'string', 'max:80'],
+            'ank_numbers' => ['required', 'string', 'max:60'],
+            'jodi_numbers' => ['nullable', 'string', 'max:120'],
+            'patti_numbers' => ['nullable', 'string', 'max:120'],
+            'sort_order' => ['nullable', 'integer', 'min:0'],
+        ]);
+
+        FreeGuessing::query()->create([
+            'market_name' => strtoupper($validated['market_name']),
+            'ank_numbers' => $validated['ank_numbers'],
+            'jodi_numbers' => $validated['jodi_numbers'] ?? null,
+            'patti_numbers' => $validated['patti_numbers'] ?? null,
+            'sort_order' => $validated['sort_order'] ?? 10,
+        ]);
+
+        return back()->with('success', 'Free Guessing card added.');
+    }
+
+    public function deleteGuessing(FreeGuessing $guessing): RedirectResponse
+    {
+        $guessing->delete();
+
+        return back()->with('success', 'Free Guessing card deleted.');
+    }
+
+    public function updateWeeklyBlocks(Request $request): RedirectResponse
+    {
+        foreach (['aaj_kya_pass', 'weekly_patti_chart', 'weekly_ank_chart', 'weekly_jodi_chart'] as $key) {
+            if ($request->has($key)) {
+                SiteSetting::setValue($key, $request->input($key));
+            }
+        }
+
+        return back()->with('success', 'Result Center weekly charts & Aaj Kya Pass Hua updated.');
+    }
+}
