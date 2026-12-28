@@ -1,16 +1,59 @@
 @extends('layouts.admin')
 
-@section('title', 'Result Center, Starline & Fix Tables')
-@section('page_title', 'Result Center Widgets, Starline, Weekly Fix Tables & Free Guessing')
+@section('title', 'Golden Ank, Final Ank, Starline & Fix Tables')
+@section('page_title', 'Golden Ank, Final Ank, Starline, Weekly Fix & Free Guessing')
 
 @section('content')
+    {{-- Golden Ank 2x2 Quadrants & Final Ank Editor --}}
+    <div class="adm-card" style="border:2px solid #f59e0b; background:linear-gradient(180deg, #fffbeb 0%, #ffffff 100%);">
+        <h2>⭐ Golden Ank 2×2 Chart &amp; Final Ank Ticker</h2>
+        <form method="POST" action="{{ route('admin.result-widgets.golden-ank.update') }}" style="display:grid; gap:12px;">
+            @csrf
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:10px;">
+                <div>
+                    <label style="font-size:0.78rem; font-weight:700;">Golden Ank Banner Value</label>
+                    <input type="text" name="golden_ank" value="{{ $settings['golden_ank'] ?? '6 - 7 - 9 - 0' }}" class="adm-input">
+                </div>
+                <div>
+                    <label style="font-size:0.78rem; font-weight:700;">Final Ank Ticker Strip</label>
+                    <input type="text" name="final_ank_ticker" value="{{ $settings['final_ank_ticker'] ?? '' }}" class="adm-input">
+                </div>
+            </div>
+
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:10px;">
+                @foreach ($quadrants as $i => $q)
+                    <div style="border:2px solid #f59e0b; border-radius:12px; padding:10px; background:#ffffff;">
+                        <strong style="display:block; margin-bottom:6px; color:#b45309;">Quadrant #{{ $i + 1 }}</strong>
+                        <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+                            <div>
+                                <label style="font-size:0.7rem;">Center Ank</label>
+                                <input type="text" name="ank[]" value="{{ $q['ank'] ?? '' }}" class="adm-input" style="font-weight:900; text-align:center;">
+                            </div>
+                            <div>
+                                <label style="font-size:0.7rem;">Jodi Pair</label>
+                                <input type="text" name="jodi[]" value="{{ $q['jodi'] ?? '' }}" class="adm-input" style="text-align:center;">
+                            </div>
+                            <input type="text" name="top_l[]" value="{{ $q['top_l'] ?? '' }}" placeholder="Top L" class="adm-input">
+                            <input type="text" name="top_r[]" value="{{ $q['top_r'] ?? '' }}" placeholder="Top R" class="adm-input">
+                            <input type="text" name="bot_l[]" value="{{ $q['bot_l'] ?? '' }}" placeholder="Bot L" class="adm-input">
+                            <input type="text" name="bot_r[]" value="{{ $q['bot_r'] ?? '' }}" placeholder="Bot R" class="adm-input">
+                        </div>
+                    </div>
+                @endforeach
+            </div>
+            <div>
+                <button type="submit" class="adm-btn adm-btn-gold">Save Golden Ank &amp; Final Ank</button>
+            </div>
+        </form>
+    </div>
+
     <div class="adm-card">
-        <h2>🏆 Aaj Kya Pass Hua &amp; Weekly Charts (Result Center)</h2>
+        <h2>🏆 Last Passing Record &amp; Weekly Charts</h2>
         <form method="POST" action="{{ route('admin.result-widgets.weekly.update') }}" style="display:grid; gap:12px;">
             @csrf
             <div>
-                <label style="font-size:0.8rem; font-weight:700;">Aaj Kya Pass Hua (One per line)</label>
-                <textarea name="aaj_kya_pass" rows="3" class="adm-textarea">{{ $settings['aaj_kya_pass'] ?? '' }}</textarea>
+                <label style="font-size:0.8rem; font-weight:700;">Last Passing Record / Aaj Kya Pass Hua (One per line)</label>
+                <textarea name="aaj_kya_pass" rows="4" class="adm-textarea">{{ $settings['aaj_kya_pass'] ?? '' }}</textarea>
             </div>
             <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(250px, 1fr)); gap:12px;">
                 <div>
@@ -27,7 +70,7 @@
                 </div>
             </div>
             <div>
-                <button type="submit" class="adm-btn adm-btn-gold">Save Weekly Charts &amp; Passing Block</button>
+                <button type="submit" class="adm-btn adm-btn-emerald">Save Weekly Charts &amp; Passing Block</button>
             </div>
         </form>
     </div>
@@ -38,7 +81,7 @@
             <h2>📅 Weekly Fix Table: {{ $boardTitle }}</h2>
             <div style="display:grid; gap:8px;">
                 @foreach ($rows as $row)
-                    <form method="POST" action="{{ route('admin.result-widgets.fix.update', $row) }}" style="display:grid; grid-template-columns:130px repeat(4, 1fr) 80px; gap:6px; align-items:center; border:1px solid #e2e8f0; padding:8px; border-radius:10px;">
+                    <form method="POST" action="{{ route('admin.result-widgets.fix.update', $row) }}" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(120px, 1fr)); gap:6px; align-items:center; border:1px solid #cbd5e1; padding:8px; border-radius:10px;">
                         @csrf
                         @method('PUT')
                         <strong style="font-size:0.82rem; color:#047857;">{{ $row->day_label }}</strong>
@@ -77,7 +120,7 @@
                 <input type="number" name="sort_order" value="15" class="adm-input">
             </div>
             <div>
-                <button type="submit" class="adm-btn adm-btn-primary" style="width:100%;">+ Add Slot</button>
+                <button type="submit" class="adm-btn adm-btn-indigo" style="width:100%;">+ Add Slot</button>
             </div>
         </form>
 
@@ -97,7 +140,7 @@
                                 <td><input type="text" name="result_value" value="{{ $s->result_value }}" class="adm-input" style="font-weight:800; color:#9f1239;"></td>
                                 <td style="width:80px;"><input type="number" name="sort_order" value="{{ $s->sort_order }}" class="adm-input"></td>
                                 <td style="white-space:nowrap;">
-                                    <button type="submit" class="adm-btn adm-btn-primary adm-btn-sm">Save</button>
+                                    <button type="submit" class="adm-btn adm-btn-emerald adm-btn-sm">Save</button>
                             </form>
                                     <form method="POST" action="{{ route('admin.result-widgets.starline.delete', $s) }}" style="display:inline;">
                                         @csrf
@@ -113,7 +156,7 @@
     </div>
 
     <div class="adm-card">
-        <h2>🎯 Free Guessing Daily Cards</h2>
+        <h2>🎯 Free Guessing Daily Cards (Create, Edit &amp; Delete)</h2>
         <form method="POST" action="{{ route('admin.result-widgets.guessing.store') }}" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:10px; align-items:end; margin-bottom:16px;">
             @csrf
             <div>
@@ -133,31 +176,38 @@
                 <input type="text" name="patti_numbers" placeholder="189, 130, 240" class="adm-input">
             </div>
             <div>
-                <button type="submit" class="adm-btn adm-btn-gold" style="width:100%;">+ Add Card</button>
+                <button type="submit" class="adm-btn adm-btn-magenta" style="width:100%;">+ Add Card</button>
             </div>
         </form>
 
-        <table class="adm-table">
-            <thead>
-                <tr><th>Market</th><th>Ank</th><th>Jodi</th><th>Patti</th><th>Action</th></tr>
-            </thead>
-            <tbody>
-                @foreach ($guessings as $g)
-                    <tr>
-                        <td><strong>{{ $g->market_name }}</strong></td>
-                        <td>{{ $g->ank_numbers }}</td>
-                        <td>{{ $g->jodi_numbers }}</td>
-                        <td>{{ $g->patti_numbers }}</td>
-                        <td>
-                            <form method="POST" action="{{ route('admin.result-widgets.guessing.delete', $g) }}">
+        <div style="overflow-x:auto;">
+            <table class="adm-table">
+                <thead>
+                    <tr><th>Market</th><th>Ank</th><th>Jodi</th><th>Patti</th><th>Actions</th></tr>
+                </thead>
+                <tbody>
+                    @foreach ($guessings as $g)
+                        <tr>
+                            <form method="POST" action="{{ route('admin.result-widgets.guessing.update', $g) }}">
                                 @csrf
-                                @method('DELETE')
-                                <button type="submit" class="adm-btn adm-btn-danger adm-btn-sm">Delete</button>
+                                @method('PUT')
+                                <td><input type="text" name="market_name" value="{{ $g->market_name }}" class="adm-input"></td>
+                                <td><input type="text" name="ank_numbers" value="{{ $g->ank_numbers }}" class="adm-input"></td>
+                                <td><input type="text" name="jodi_numbers" value="{{ $g->jodi_numbers }}" class="adm-input"></td>
+                                <td><input type="text" name="patti_numbers" value="{{ $g->patti_numbers }}" class="adm-input"></td>
+                                <td style="white-space:nowrap;">
+                                    <button type="submit" class="adm-btn adm-btn-emerald adm-btn-sm">Save</button>
                             </form>
-                        </td>
-                    </tr>
-                @endforeach
-            </tbody>
-        </table>
+                                    <form method="POST" action="{{ route('admin.result-widgets.guessing.delete', $g) }}" style="display:inline;">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="adm-btn adm-btn-danger adm-btn-sm">Delete</button>
+                                    </form>
+                                </td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
     </div>
 @endsection

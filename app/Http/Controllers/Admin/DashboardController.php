@@ -32,7 +32,8 @@ class DashboardController extends Controller
             'active_markets' => $markets->where('is_active', true)->count(),
             'weeks' => PanelWeek::query()->count(),
             'entries' => PanelEntry::query()->count(),
-            'tips' => StarlineEntry::query()->count() + WeeklyFixRow::query()->count(),
+            'tips' => TipTrick::query()->count(),
+            'widgets' => StarlineEntry::query()->count() + WeeklyFixRow::query()->count(),
             'unread_messages' => ContactMessage::query()->where('is_read', false)->count(),
         ];
 
@@ -270,7 +271,7 @@ class DashboardController extends Controller
     {
         $settings = SiteSetting::allAsMap();
         $markets = Market::query()->orderBy('sort_order')->get();
-        $tips = TipTrick::query()->with('market')->orderByDesc('tip_date')->orderByDesc('id')->paginate(15);
+        $tips = TipTrick::query()->with('market')->orderByDesc('tip_date')->orderByDesc('id')->paginate(12);
 
         return view('admin.tips', compact('settings', 'markets', 'tips'));
     }
@@ -280,26 +281,16 @@ class DashboardController extends Controller
         $validated = $request->validate([
             'market_id' => ['required', 'exists:markets,id'],
             'tip_date' => ['required', 'date'],
-            'super_jodi' => ['required', 'string', 'max:60'],
-            'note_badge' => ['required', 'string', 'max:40'],
-            'first_vals' => ['required', 'array', 'size:6'],
-            'first_colors' => ['required', 'array', 'size:6'],
-            'run_vals' => ['required', 'array', 'size:6'],
-            'run_colors' => ['required', 'array', 'size:6'],
+            'super_jodi' => ['required', 'string', 'max:80'],
+            'note_badge' => ['required', 'string', 'max:50'],
+            'first_rows' => ['required', 'array', 'min:1'],
+            'first_colors' => ['required', 'array', 'min:1'],
+            'run_rows' => ['required', 'array', 'min:1'],
+            'run_colors' => ['required', 'array', 'min:1'],
         ]);
 
-        $firstTurn = [];
-        $runningTurn = [];
-        for ($i = 0; $i < 6; $i++) {
-            $firstTurn[] = [
-                'val' => $validated['first_vals'][$i] ?: '**',
-                'color' => $validated['first_colors'][$i] ?: 'white',
-            ];
-            $runningTurn[] = [
-                'val' => $validated['run_vals'][$i] ?: '??',
-                'color' => $validated['run_colors'][$i] ?: 'white',
-            ];
-        }
+        $firstTurn = $this->parseTurnGrid($validated['first_rows'], $validated['first_colors'], '**');
+        $runningTurn = $this->parseTurnGrid($validated['run_rows'], $validated['run_colors'], '??');
 
         TipTrick::query()->create([
             'market_id' => $validated['market_id'],
@@ -314,11 +305,67 @@ class DashboardController extends Controller
         return back()->with('success', 'Daily Tips & Tricks card added.');
     }
 
+    public function updateTip(Request $request, TipTrick $tip): RedirectResponse
+    {
+        $validated = $request->validate([
+            'market_id' => ['required', 'exists:markets,id'],
+            'tip_date' => ['required', 'date'],
+            'super_jodi' => ['required', 'string', 'max:80'],
+            'note_badge' => ['required', 'string', 'max:50'],
+            'first_rows' => ['required', 'array', 'min:1'],
+            'first_colors' => ['required', 'array', 'min:1'],
+            'run_rows' => ['required', 'array', 'min:1'],
+            'run_colors' => ['required', 'array', 'min:1'],
+        ]);
+
+        $tip->update([
+            'market_id' => $validated['market_id'],
+            'tip_date' => $validated['tip_date'],
+            'first_turn' => $this->parseTurnGrid($validated['first_rows'], $validated['first_colors'], '**'),
+            'running_turn' => $this->parseTurnGrid($validated['run_rows'], $validated['run_colors'], '??'),
+            'super_jodi' => $validated['super_jodi'],
+            'note_badge' => $validated['note_badge'],
+            'is_active' => $request->boolean('is_active', true),
+        ]);
+
+        return back()->with('success', 'Tips & Tricks card updated.');
+    }
+
     public function deleteTip(TipTrick $tip): RedirectResponse
     {
         $tip->delete();
 
         return back()->with('success', 'Tips & Tricks card deleted.');
+    }
+
+    /**
+     * @param  array<int, array<int, string|null>>  $valsGrid
+     * @param  array<int, array<int, string|null>>  $colorsGrid
+     * @return array<int, array<int, array{val: string, color: string}>>
+     */
+    private function parseTurnGrid(array $valsGrid, array $colorsGrid, string $fallback): array
+    {
+        $rows = [];
+        foreach ($valsGrid as $rIdx => $rowVals) {
+            if (! is_array($rowVals)) {
+                continue;
+            }
+            $row = [];
+            for ($c = 0; $c < 6; $c++) {
+                $val = trim((string) ($rowVals[$c] ?? ''));
+                $color = (string) ($colorsGrid[$rIdx][$c] ?? 'white');
+                if (! in_array($color, ['white', 'yellow', 'pink', 'blue'], true)) {
+                    $color = 'white';
+                }
+                $row[] = [
+                    'val' => $val !== '' ? $val : $fallback,
+                    'color' => $color,
+                ];
+            }
+            $rows[] = $row;
+        }
+
+        return $rows;
     }
 
     public function settings(): View
@@ -401,14 +448,66 @@ class DashboardController extends Controller
         return back()->with('success', 'Message marked as read.');
     }
 
+    public function deleteMessage(ContactMessage $message): RedirectResponse
+    {
+        $message->delete();
+
+        return back()->with('success', 'Message deleted.');
+    }
+
     public function resultWidgets(): View
     {
         $settings = SiteSetting::allAsMap();
         $starlines = StarlineEntry::query()->orderBy('board_name')->orderBy('sort_order')->get();
         $guessings = FreeGuessing::query()->orderBy('sort_order')->get();
         $fixBoards = WeeklyFixRow::query()->orderBy('board_title')->orderBy('sort_order')->get()->groupBy('board_title');
+        $quadrants = json_decode($settings['golden_ank_quadrants'] ?? '[]', true);
+        if (! is_array($quadrants) || count($quadrants) !== 4) {
+            $quadrants = [
+                ['ank' => '6', 'top_l' => '178', 'top_r' => '268', 'bot_l' => '790', 'bot_r' => '330', 'jodi' => '62-26'],
+                ['ank' => '7', 'top_l' => '124', 'top_r' => '359', 'bot_l' => '458', 'bot_r' => '665', 'jodi' => '71-17'],
+                ['ank' => '9', 'top_l' => '234', 'top_r' => '180', 'bot_l' => '478', 'bot_r' => '568', 'jodi' => '95-59'],
+                ['ank' => '0', 'top_l' => '145', 'top_r' => '280', 'bot_l' => '370', 'bot_r' => '460', 'jodi' => '03-30'],
+            ];
+        }
 
-        return view('admin.result-widgets', compact('settings', 'starlines', 'guessings', 'fixBoards'));
+        return view('admin.result-widgets', compact('settings', 'starlines', 'guessings', 'fixBoards', 'quadrants'));
+    }
+
+    public function updateGoldenAnk(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'ank' => ['required', 'array', 'size:4'],
+            'top_l' => ['required', 'array', 'size:4'],
+            'top_r' => ['required', 'array', 'size:4'],
+            'bot_l' => ['required', 'array', 'size:4'],
+            'bot_r' => ['required', 'array', 'size:4'],
+            'jodi' => ['required', 'array', 'size:4'],
+            'golden_ank' => ['nullable', 'string', 'max:40'],
+            'final_ank_ticker' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $quadrants = [];
+        for ($i = 0; $i < 4; $i++) {
+            $quadrants[] = [
+                'ank' => $validated['ank'][$i],
+                'top_l' => $validated['top_l'][$i],
+                'top_r' => $validated['top_r'][$i],
+                'bot_l' => $validated['bot_l'][$i],
+                'bot_r' => $validated['bot_r'][$i],
+                'jodi' => $validated['jodi'][$i],
+            ];
+        }
+
+        SiteSetting::setValue('golden_ank_quadrants', json_encode($quadrants));
+        if (isset($validated['golden_ank'])) {
+            SiteSetting::setValue('golden_ank', $validated['golden_ank']);
+        }
+        if (isset($validated['final_ank_ticker'])) {
+            SiteSetting::setValue('final_ank_ticker', $validated['final_ank_ticker']);
+        }
+
+        return back()->with('success', 'Golden Ank 2×2 quadrants & Final Ank updated.');
     }
 
     public function updateFixRow(Request $request, WeeklyFixRow $fixRow): RedirectResponse
@@ -462,6 +561,26 @@ class DashboardController extends Controller
         ]);
 
         return back()->with('success', 'Blog article published.');
+    }
+
+    public function updateBlog(Request $request, BlogPost $post): RedirectResponse
+    {
+        $validated = $request->validate([
+            'title' => ['required', 'string', 'max:180'],
+            'category' => ['required', 'string', 'max:60'],
+            'excerpt' => ['required', 'string', 'max:400'],
+            'content' => ['required', 'string'],
+        ]);
+
+        $post->update([
+            'title' => $validated['title'],
+            'category' => $validated['category'],
+            'excerpt' => $validated['excerpt'],
+            'content' => $validated['content'],
+            'is_published' => $request->boolean('is_published', true),
+        ]);
+
+        return back()->with('success', 'Blog article updated.');
     }
 
     public function deleteBlog(BlogPost $post): RedirectResponse
@@ -529,6 +648,27 @@ class DashboardController extends Controller
         ]);
 
         return back()->with('success', 'Free Guessing card added.');
+    }
+
+    public function updateGuessing(Request $request, FreeGuessing $guessing): RedirectResponse
+    {
+        $validated = $request->validate([
+            'market_name' => ['required', 'string', 'max:80'],
+            'ank_numbers' => ['required', 'string', 'max:60'],
+            'jodi_numbers' => ['nullable', 'string', 'max:120'],
+            'patti_numbers' => ['nullable', 'string', 'max:120'],
+            'sort_order' => ['nullable', 'integer', 'min:0'],
+        ]);
+
+        $guessing->update([
+            'market_name' => strtoupper($validated['market_name']),
+            'ank_numbers' => $validated['ank_numbers'],
+            'jodi_numbers' => $validated['jodi_numbers'] ?? null,
+            'patti_numbers' => $validated['patti_numbers'] ?? null,
+            'sort_order' => $validated['sort_order'] ?? $guessing->sort_order,
+        ]);
+
+        return back()->with('success', 'Free Guessing card updated.');
     }
 
     public function deleteGuessing(FreeGuessing $guessing): RedirectResponse

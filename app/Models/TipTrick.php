@@ -33,4 +33,39 @@ class TipTrick extends Model
     {
         return $this->belongsTo(Market::class);
     }
+
+    /**
+     * Normalize 1-row or multi-row (4x6) turn matrix into an array of 6-column rows.
+     *
+     * @return array<int, array<int, array{val: string, color: string}>>
+     */
+    public function getFirstTurnRowsAttribute(): array
+    {
+        return $this->normalizeTurnMatrix($this->first_turn ?? []);
+    }
+
+    /**
+     * @return array<int, array<int, array{val: string, color: string}>>
+     */
+    public function getRunningTurnRowsAttribute(): array
+    {
+        return $this->normalizeTurnMatrix($this->running_turn ?? []);
+    }
+
+    /**
+     * @param  array<int, mixed>  $data
+     * @return array<int, array<int, array{val: string, color: string}>>
+     */
+    private function normalizeTurnMatrix(array $data): array
+    {
+        if (empty($data)) {
+            return [];
+        }
+
+        if (isset($data[0]) && is_array($data[0]) && array_key_exists('val', $data[0])) {
+            return [$data];
+        }
+
+        return array_values(array_filter($data, fn ($row) => is_array($row)));
+    }
 }

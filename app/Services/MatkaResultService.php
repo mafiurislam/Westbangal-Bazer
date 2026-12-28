@@ -209,7 +209,7 @@ class MatkaResultService
                     if ($type === 'dp' && $unique !== 2) {
                         continue;
                     }
-                    if ($type === '220' && $unique === 1) {
+                    if ($type === '220' && ! in_array($unique, [1, 2, 3], true)) {
                         continue;
                     }
 

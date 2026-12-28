@@ -1,6 +1,6 @@
 @extends('layouts.portal')
 
-@section('title', $market->name . ' Panel Result Chart | ' . ($settings['site_name'] ?? 'West Bengal Bazar'))
+@section('title', $market->name . ' Panel Chart | ' . ($settings['site_name'] ?? 'West Bengal Bazar'))
 @section('hero_title', $market->name . ' PANEL CHART')
 @section('hero_subtitle', 'Complete Historical ' . $market->name . ' Panel Result Chart Records with Live Open-Jodi-Close Sync.')
 
@@ -16,23 +16,21 @@
         </div>
     </div>
 
-    <div class="wb-pink-heading">{{ $market->name }} PANEL CHART</div>
-
-    <div class="wb-para-box">
-        <h2>{{ $market->name }} PANEL RESULT CHART RECORDS</h2>
-        <p>
-            Complete chronological {{ $market->name }} Panel Chart ({{ $stats['weeks'] }} weeks / {{ $stats['entries'] }} entries).
-            Timings: <strong class="wb-time-green">{{ $market->open_time }} - {{ $market->close_time }}</strong>.
-            Open Patti sum mod 10 = Open Ank, Close Patti sum mod 10 = Close Ank, combined = Jodi.
-        </p>
-    </div>
-
+    {{-- Top Today's Result Yellow Box --}}
     @include('partials.live-result-card', ['market' => $market])
 
-    <div class="wb-jump-row">
-        <a href="#bottom" class="wb-jump-btn">⬇ Go to Bottom</a>
+    {{-- Daily Guessing / 1st Turn / Running Turn / Super Jodi Block --}}
+    @include('partials.tips-card', ['market' => $market, 'tip' => $latestTip, 'showAllTipsButton' => true])
+
+    {{-- Gradient Panel Chart Header --}}
+    <div class="kc-panel-hero">
+        <h1>{{ $market->name }} PANEL CHART</h1>
+    </div>
+
+    <div id="chart-top" class="wb-jump-row">
+        <a href="#chart-bottom" class="kc-red-btn" onclick="document.getElementById('chart-bottom').scrollIntoView({behavior:'smooth', block:'end'}); return false;">⬇ Go to Bottom</a>
         <a href="{{ route('jodi.record', $market->slug) }}" class="wb-btn wb-btn-green">🔢 Jodi Chart</a>
-        <a href="{{ route('panel.record', $market->slug) }}" class="wb-btn {{ !$yearFilter ? 'wb-btn-gold' : 'wb-jump-btn' }}">All Years</a>
+        <a href="{{ route('panel.record', $market->slug) }}" class="wb-btn {{ !$yearFilter ? 'wb-btn-gold' : 'wb-jump-btn' }}">All Years ({{ $stats['weeks'] }}w)</a>
         @foreach ($availableYears as $yr)
             <a href="{{ route('panel.record', ['slug' => $market->slug, 'year' => $yr]) }}"
                class="wb-btn {{ $yearFilter === $yr ? 'wb-btn-gold' : 'wb-jump-btn' }}">
@@ -42,24 +40,30 @@
     </div>
 
     <div class="wb-legend-bar">
-        <span class="wb-legend-item"><span class="wb-swatch" style="background:#dc2626;"></span> <strong>Red ({{ $stats['red'] }}):</strong> Doubles (00–99), 5-Cut (05,16,27,38,49...), Holiday (**)</span>
-        <span class="wb-legend-item"><span class="wb-swatch" style="background:#0f172a;"></span> <strong>Black ({{ $stats['black'] }}):</strong> Standard Jodi</span>
-        <span class="wb-legend-item"><span class="wb-swatch" style="background:#10b981;"></span> <strong>Green:</strong> Latest Live Result &amp; Timings</span>
-        <span class="wb-legend-item" style="color:#64748b;">Holidays: {{ $stats['holidays'] }}</span>
+        <span class="wb-legend-item"><span class="wb-swatch" style="background:#ff0000;"></span> <strong>Red ({{ $stats['red'] }}):</strong> Doubles (00–99), 5-Cut (05,16,27,38,49...), Holiday (**)</span>
+        <span class="wb-legend-item"><span class="wb-swatch" style="background:#000000;"></span> <strong>Black ({{ $stats['black'] }}):</strong> Standard Jodi</span>
+        <span class="wb-legend-item"><span class="wb-swatch" style="background:#10b981;"></span> <strong>Green:</strong> Latest Live Result</span>
+        <span class="wb-legend-item" style="color:#64748b;">Timings: {{ $market->open_time }} - {{ $market->close_time }}</span>
     </div>
 
+    {{-- Full Container Width Panel Chart Table --}}
     @include('partials.panel-table', ['market' => $market, 'weeks' => $weeks])
 
-    <div id="bottom" class="wb-jump-row">
-        <a href="#top" class="wb-jump-btn wb-jump-red">⬆ Go to Top</a>
+    <div id="chart-bottom" class="wb-jump-row">
+        <a href="#chart-top" class="kc-red-btn" onclick="document.getElementById('chart-top').scrollIntoView({behavior:'smooth'}); return false;">⬆ Go to Top</a>
         <a href="{{ route('jodi.record', $market->slug) }}" class="wb-btn wb-btn-green">🔢 View Jodi Chart</a>
-        <a href="{{ route('home') }}" class="wb-jump-btn">🏠 Back to Home</a>
+        <a href="{{ route('tips.index', $market->slug) }}" class="wb-btn wb-btn-gold">🎯 Tips &amp; Tricks</a>
+        <a href="{{ route('home') }}" class="wb-jump-btn">🏠 Home</a>
     </div>
+
+    {{-- Bottom Today's Result Yellow Box --}}
+    @include('partials.live-result-card', ['market' => $market])
+
+    {{-- 3 Navigation / Directory Boxes (Jodi Records, Panel Records, Matka Tips) --}}
+    @include('partials.directory', ['allMarkets' => $allMarkets])
 
     <div class="wb-para-box">
-        <h2>RESULT UPDATES &mdash; {{ $market->name }}</h2>
+        <h2>{{ $market->name }} PANEL RESULT CHART UPDATES</h2>
         <p>{{ $settings['seo_summary'] ?? '' }}</p>
     </div>
-
-    @include('partials.directory', ['allMarkets' => $allMarkets])
 @endsection

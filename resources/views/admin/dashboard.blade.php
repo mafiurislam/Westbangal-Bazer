@@ -1,27 +1,31 @@
 @extends('layouts.admin')
 
 @section('title', 'Dashboard & Day/Night Result Publisher')
-@section('page_title', 'Dashboard Overview & Day / Night Result Publisher')
+@section('page_title', 'Dashboard Overview & Live Result Publisher')
 
 @section('content')
     <div class="adm-grid-stats">
-        <div class="adm-stat">
+        <div class="adm-stat" style="border-color:#3b82f6;">
             <div class="adm-stat-label">Active Markets</div>
-            <div class="adm-stat-val">{{ $stats['active_markets'] }} / {{ $stats['markets'] }}</div>
+            <div class="adm-stat-val" style="color:#1e40af;">{{ $stats['active_markets'] }} / {{ $stats['markets'] }}</div>
         </div>
-        <div class="adm-stat">
+        <div class="adm-stat" style="border-color:#10b981;">
             <div class="adm-stat-label">Panel Chart Weeks</div>
-            <div class="adm-stat-val">{{ number_format($stats['weeks']) }}</div>
+            <div class="adm-stat-val" style="color:#047857;">{{ number_format($stats['weeks']) }}</div>
         </div>
-        <div class="adm-stat">
+        <div class="adm-stat" style="border-color:#f59e0b;">
             <div class="adm-stat-label">Total Day Entries</div>
-            <div class="adm-stat-val">{{ number_format($stats['entries']) }}</div>
+            <div class="adm-stat-val" style="color:#b45309;">{{ number_format($stats['entries']) }}</div>
         </div>
-        <div class="adm-stat">
+        <div class="adm-stat" style="border-color:#ec4899;">
+            <div class="adm-stat-label">Tips &amp; Guessing Cards</div>
+            <div class="adm-stat-val" style="color:#be185d;">{{ $stats['tips'] }}</div>
+        </div>
+        <div class="adm-stat" style="border-color:#6366f1;">
             <div class="adm-stat-label">Starline &amp; Fix Rows</div>
-            <div class="adm-stat-val">{{ $stats['tips'] }}</div>
+            <div class="adm-stat-val" style="color:#4338ca;">{{ $stats['widgets'] }}</div>
         </div>
-        <div class="adm-stat">
+        <div class="adm-stat" style="border-color:{{ $stats['unread_messages'] > 0 ? '#ef4444' : '#10b981' }};">
             <div class="adm-stat-label">Unread Messages</div>
             <div class="adm-stat-val" style="color:{{ $stats['unread_messages'] > 0 ? '#dc2626' : '#059669' }};">
                 {{ $stats['unread_messages'] }}
@@ -31,19 +35,19 @@
 
     {{-- Day & Night Live Result Publisher --}}
     <div class="adm-card" style="border:2px solid #f59e0b; background:linear-gradient(180deg, #fffbeb 0%, #ffffff 100%);">
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:8px;">
-            <h2 style="margin:0;">⚡ Publish Day / Night Live Result (Syncs Home, Result Center, Panel &amp; Jodi)</h2>
-            <div style="display:flex; gap:6px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+            <h2 style="margin:0;">⚡ Publish Live Result (Syncs Home, Today's Result, Panel, Jodi &amp; API)</h2>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
                 <button type="button" class="adm-btn adm-btn-primary adm-btn-sm" onclick="filterPublishMarkets('all')">All</button>
                 <button type="button" class="adm-btn adm-btn-gold adm-btn-sm" onclick="filterPublishMarkets('day')">☀️ Day / Morning</button>
-                <button type="button" class="adm-btn adm-btn-primary adm-btn-sm" style="background:#312e81;" onclick="filterPublishMarkets('night')">🌙 Night</button>
+                <button type="button" class="adm-btn adm-btn-indigo adm-btn-sm" onclick="filterPublishMarkets('night')">🌙 Night</button>
             </div>
         </div>
         <p style="font-size:0.84rem; color:#475569; margin-top:0;">
-            Enter 3-digit Open Patti and optional 3-digit Close Patti. Ank, Jodi, Red/Black rules, and <strong>Aaj Kya Pass Hua</strong> sync automatically.
+            Enter 3-digit Open Patti and optional 3-digit Close Patti (or override Jodi directly). Ank, Jodi, Red/Black rules, Live Result API, and <strong>Last Passing Record</strong> sync automatically.
         </p>
 
-        <form method="POST" action="{{ route('admin.publish-result') }}" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap:12px; align-items:end;">
+        <form method="POST" action="{{ route('admin.publish-result') }}" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap:12px; align-items:end;">
             @csrf
             <div>
                 <label style="font-size:0.8rem; font-weight:700;">Market</label>
@@ -72,6 +76,11 @@
             </div>
 
             <div>
+                <label style="font-size:0.8rem; font-weight:700;">Jodi Override (optional)</label>
+                <input type="text" name="jodi_override" maxlength="2" placeholder="Auto" class="adm-input">
+            </div>
+
+            <div>
                 <label style="font-size:0.8rem; font-weight:700;">Color Rule</label>
                 <select name="color_mode" id="pubColor" class="adm-select" onchange="previewMatkaFormula()">
                     <option value="auto">Auto (Red on Double/5-Cut)</option>
@@ -91,22 +100,23 @@
             </div>
 
             <div>
-                <button type="submit" class="adm-btn adm-btn-gold" style="width:100%;">🚀 Publish &amp; Sync</button>
+                <button type="submit" class="adm-btn adm-btn-emerald" style="width:100%;">🚀 Publish &amp; Sync</button>
             </div>
         </form>
 
-        <div id="formulaPreview" style="margin-top:12px; padding:10px 14px; background:#ffffff; border:1px dashed #cbd5e1; border-radius:10px; font-size:0.86rem; font-weight:600; color:#334155;">
+        <div id="formulaPreview" style="margin-top:12px; padding:10px 14px; background:#ffffff; border:1.5px dashed #f59e0b; border-radius:10px; font-size:0.86rem; font-weight:700; color:#334155;">
             Preview: Enter Open Patti to compute Ank &amp; Jodi live.
         </div>
     </div>
 
     {{-- Live Market Status Board --}}
     <div class="adm-card">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:8px;">
             <h2 style="margin:0;">All Day &amp; Night Markets Live Board</h2>
-            <div style="display:flex; gap:8px;">
-                <a href="{{ route('admin.markets') }}" class="adm-btn adm-btn-primary adm-btn-sm">Manage Markets</a>
-                <a href="{{ route('home') }}" target="_blank" class="adm-btn adm-btn-gold adm-btn-sm">View Live Portal ↗</a>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <a href="{{ route('admin.markets') }}" class="adm-btn adm-btn-primary adm-btn-sm">🏛 Manage Markets</a>
+                <a href="{{ route('admin.tips') }}" class="adm-btn adm-btn-magenta adm-btn-sm">🎯 Tips &amp; Super Jodi</a>
+                <a href="{{ route('home') }}" target="_blank" class="adm-btn adm-btn-gold adm-btn-sm">🌐 View Live Portal ↗</a>
             </div>
         </div>
         <div style="overflow-x:auto;">
@@ -119,25 +129,25 @@
                         <th>Timings</th>
                         <th>Current Result</th>
                         <th>Status</th>
-                        <th>Quick Links</th>
+                        <th>Quick Actions</th>
                     </tr>
                 </thead>
                 <tbody>
                     @foreach ($markets as $m)
                         <tr>
                             <td>
-                                <span style="padding:2px 8px; border-radius:999px; font-size:0.7rem; font-weight:800; background:{{ $m->session_type === 'night' ? '#312e81' : '#fef3c7' }}; color:{{ $m->session_type === 'night' ? '#fff' : '#92400e' }};">
+                                <span style="padding:3px 9px; border-radius:999px; font-size:0.7rem; font-weight:800; background:{{ $m->session_type === 'night' ? '#312e81' : '#fef3c7' }}; color:{{ $m->session_type === 'night' ? '#fff' : '#92400e' }};">
                                     {{ strtoupper($m->session_type) }}
                                 </span>
                             </td>
                             <td><strong>{{ $m->name }}</strong></td>
                             <td>{{ $m->days_per_week }} days</td>
-                            <td style="color:#059669; font-weight:600;">{{ $m->open_time }} - {{ $m->close_time }}</td>
-                            <td style="font-weight:800; color:#9f1239; font-size:1rem;">{{ $m->formatted_result }}</td>
+                            <td style="color:#059669; font-weight:700;">{{ $m->open_time }} - {{ $m->close_time }}</td>
+                            <td style="font-weight:900; color:#9f1239; font-size:1.04rem;">{{ $m->formatted_result }}</td>
                             <td>{{ strtoupper($m->live_status) }}</td>
                             <td style="white-space:nowrap;">
                                 <a href="{{ route('panel.record', $m->slug) }}" target="_blank" class="adm-btn adm-btn-primary adm-btn-sm">Panel</a>
-                                <a href="{{ route('jodi.record', $m->slug) }}" target="_blank" class="adm-btn adm-btn-primary adm-btn-sm" style="background:#059669;">Jodi</a>
+                                <a href="{{ route('jodi.record', $m->slug) }}" target="_blank" class="adm-btn adm-btn-emerald adm-btn-sm">Jodi</a>
                                 <a href="{{ route('admin.panel-editor', ['market' => $m->slug]) }}" class="adm-btn adm-btn-gold adm-btn-sm">Edit Cells</a>
                             </td>
                         </tr>
@@ -183,7 +193,7 @@
         }
         const closeAnk = calcAnk(close);
         if (closeAnk === null) {
-            out.innerHTML = `Preview: <strong style="color:#9f1239">${open}-${openAnk}</strong> (Open declared, Close pending)`;
+            out.innerHTML = `Preview: <strong style="color:#9f1239">${open}-${openAnk}-</strong> (Open declared, Close pending)`;
             return;
         }
         const jodi = `${openAnk}${closeAnk}`;

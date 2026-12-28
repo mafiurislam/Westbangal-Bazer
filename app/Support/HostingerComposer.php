@@ -22,7 +22,7 @@ class HostingerComposer
             $basePath = getcwd();
             $vendorPath = $event->getComposer()->getConfig()->get('vendor-dir');
             $manifest = new PackageManifest(
-                new Filesystem(),
+                new Filesystem,
                 $basePath,
                 $basePath.'/bootstrap/cache/packages.php'
             );

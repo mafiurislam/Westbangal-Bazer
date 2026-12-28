@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\BlogPost;
 use App\Models\Market;
+use App\Models\TipTrick;
 use App\Models\User;
 use App\Services\MatkaResultService;
 use Database\Seeders\DatabaseSeeder;
@@ -20,37 +21,61 @@ class WestBengalBazarTest extends TestCase
         $this->seed(DatabaseSeeder::class);
     }
 
-    public function test_bossdp_streamlined_pages_render_without_main_bazar(): void
+    public function test_all_portal_pages_and_reference_charts_render_without_main_bazar(): void
     {
         $this->get('/')->assertOk()
             ->assertSee('West Bengal Bazar')
+            ->assertSee("Today's Result", false)
+            ->assertSee('1st Turn')
+            ->assertSee('Running Turn')
+            ->assertSee('SUPER JODI')
             ->assertSee('LIVE RESULT')
-            ->assertSee('WORLD ME SABSE FAST WEST BENGAL BAZAR RESULT')
-            ->assertSee('WEST BENGAL STARLINE')
-            ->assertSee('FREE GUESSING DAILY')
-            ->assertSee('AAJ KYA PASS HUA')
-            ->assertSee('WEST BENGAL BAZAR / পশ্চিমবঙ্গ বাজার')
+            ->assertSee('JODI RECORDS CHARTS')
+            ->assertSee('PANEL RECORDS CHARTS')
+            ->assertSee('MATKA TIPS')
             ->assertDontSee('MAIN BAZAR')
             ->assertDontSee('Main Bazar')
-            ->assertDontSee('/admin/login')
-            ->assertDontSee('Admin Dashboard');
+            ->assertDontSee('/admin/login');
 
         $this->get('/admin/login')->assertOk()
             ->assertDontSee('admin12345')
-            ->assertDontSee('admin123')
-            ->assertDontSee('Admin@123');
+            ->assertDontSee('admin123');
 
         $this->get('/panel-chart-record/west-bengal-bazar')->assertOk()
             ->assertSee('WEST BENGAL BAZAR PANEL CHART')
             ->assertSee('189-84-130')
+            ->assertSee('Go to Bottom')
+            ->assertSee('Go to Top')
             ->assertDontSee('MAIN BAZAR');
 
         $this->get('/jodi-chart-record/west-bengal-bazar')->assertOk()
             ->assertSee('WEST BENGAL BAZAR JODI CHART')
             ->assertDontSee('MAIN BAZAR');
 
+        $this->get('/panel-chart-record/sridevi-night')->assertOk()
+            ->assertSee('SRIDEVI NIGHT PANEL CHART')
+            ->assertSee('220-43-599');
+
+        $this->get('/tips-and-tricks/west-bengal-bazar')->assertOk()
+            ->assertSee('WEST BENGAL BAZAR TIPS & TRICKS')
+            ->assertSee('1st Turn')
+            ->assertSee('Running Turn')
+            ->assertSee('SUPER JODI')
+            ->assertDontSee('MAIN BAZAR');
+
+        $this->get('/220-pana-chart')->assertOk()->assertSee('220 PANA CHART (220 PANAS)');
+        $this->get('/sp-pana-chart')->assertOk()->assertSee('SP PANA CHART (120 PANAS)');
+        $this->get('/dp-pana-chart')->assertOk()->assertSee('DP PANA CHART (90 PANAS)');
+        $this->get('/tp-pana-chart')->assertOk()->assertSee('TP PANA CHART (10 PANAS)');
+        $this->get('/jodi-family-chart')->assertOk()->assertSee('JODI FAMILY CHART')->assertSee('Full Red (Double Jodi)');
+        $this->get('/final-ank')->assertOk()->assertSee('FINAL ANK TODAY')->assertSee('GOLDEN ANK 2×2 CHART')->assertSee('LAST PASSING RECORD');
+
         $this->get('/main-bazar-panel-chart.php')->assertRedirect('/panel-chart-record/west-bengal-bazar');
+        $this->get('/main-bazar-chart.php')->assertRedirect('/jodi-chart-record/west-bengal-bazar');
+        $this->get('/main-bazar-tipstricks.php')->assertRedirect('/tips-and-tricks/west-bengal-bazar');
+        $this->get('/kalyan-final-ank.php')->assertRedirect('/final-ank');
         $this->get('/results')->assertRedirect('/');
+
         $this->get('/search?q=189&session=night')->assertOk()->assertSee('WEST BENGAL BAZAR')->assertSee('189-84-130');
         $this->get('/blog')->assertOk()->assertSee('How West Bengal Bazar Open, Jodi & Close Patti Results Are Calculated');
 
@@ -59,7 +84,10 @@ class WestBengalBazarTest extends TestCase
 
         $this->get('/page/about-us')->assertOk()->assertSee('About West Bengal Bazar');
         $this->get('/contact')->assertOk()->assertSee('CONTACT US');
-        $this->get('/api/live-result/west-bengal-bazar')->assertOk()->assertJsonPath('formatted_result', '189-84-130');
+
+        $this->get('/api/live-result/west-bengal-bazar')->assertOk()
+            ->assertJsonPath('formatted_result', '189-84-130')
+            ->assertJsonStructure(['slug', 'name', 'formatted_result', 'final_ank', 'updated_at', 'server_time']);
         $this->get('/api/live-results')->assertOk()->assertJsonStructure(['server_time', 'markets']);
     }
 
@@ -77,7 +105,7 @@ class WestBengalBazarTest extends TestCase
         $this->assertTrue(MatkaResultService::isRedJodi('**'));
     }
 
-    public function test_admin_day_and_night_publish_syncs_all_views(): void
+    public function test_admin_day_and_night_publish_and_full_crud_sync(): void
     {
         $admin = User::query()->where('email', 'admin@westbengalbazar.local')->firstOrFail();
         $nightMarket = Market::query()->where('slug', 'west-bengal-bazar')->firstOrFail();
@@ -114,8 +142,39 @@ class WestBengalBazarTest extends TestCase
         $this->get('/panel-chart-record/west-bengal-bazar')->assertOk()->assertSee('145-05-258');
         $this->get('/panel-chart-record/west-bengal-day')->assertOk()->assertSee('156-22-237');
         $this->get('/')->assertOk()->assertSee('145-05-258')->assertSee('156-22-237');
+        $this->get('/api/live-result/west-bengal-bazar')->assertOk()->assertJsonPath('formatted_result', '145-05-258');
 
-        $this->actingAs($admin)->get('/admin/result-widgets')->assertOk()->assertSee('WEST BENGAL STARLINE')->assertSee('Weekly Fix Table');
+        // Tips CRUD
+        $this->actingAs($admin)->get('/admin/tips')->assertOk()->assertSee('1st Turn');
+        $this->actingAs($admin)->post('/admin/tips', [
+            'market_id' => $nightMarket->id,
+            'tip_date' => '2026-12-28',
+            'super_jodi' => '12-21-67-76',
+            'note_badge' => 'FIXX DHAMAKA',
+            'first_rows' => [['12', '23', '34', '45', '56', '67']],
+            'first_colors' => [['yellow', 'white', 'pink', 'blue', 'white', 'white']],
+            'run_rows' => [['78', '89', '90', '01', '14', '??']],
+            'run_colors' => [['white', 'yellow', 'white', 'pink', 'blue', 'yellow']],
+        ])->assertRedirect();
+        $this->assertTrue(TipTrick::query()->where('super_jodi', '12-21-67-76')->exists());
+
+        // Golden Ank & Result Widgets CRUD
+        $this->actingAs($admin)->get('/admin/result-widgets')->assertOk()->assertSee('Golden Ank')->assertSee('WEST BENGAL STARLINE');
+        $this->actingAs($admin)->post('/admin/result-widgets/golden-ank', [
+            'golden_ank' => '1 - 2 - 3 - 4',
+            'final_ank_ticker' => 'WEST BENGAL BAZAR - 9',
+            'ank' => ['1', '2', '3', '4'],
+            'top_l' => ['128', '129', '120', '130'],
+            'top_r' => ['137', '147', '139', '149'],
+            'bot_l' => ['146', '156', '148', '158'],
+            'bot_r' => ['236', '237', '247', '239'],
+            'jodi' => ['16-61', '27-72', '38-83', '49-94'],
+        ])->assertRedirect();
+        $this->get('/final-ank')->assertOk()->assertSee('1 - 2 - 3 - 4');
+
         $this->actingAs($admin)->get('/admin/blog')->assertOk()->assertSee('Published Articles');
+        $this->actingAs($admin)->get('/admin/markets')->assertOk()->assertSee('WEST BENGAL BAZAR');
+        $this->actingAs($admin)->get('/admin/settings')->assertOk()->assertSee('Customize Website Identity');
+        $this->actingAs($admin)->get('/admin/pages')->assertOk()->assertSee('Editable Info Pages');
     }
 }

@@ -11,9 +11,15 @@
         </div>
         <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
             <button type="button" data-autolive-toggle class="wb-btn wb-btn-green" style="padding:5px 12px; font-size:0.76rem;">● Auto-Live: ON</button>
-            <button type="button" onclick="window.location.href='{{ route('home', ['refresh_cache' => 1]) }}'" class="wb-btn wb-btn-gold" style="padding:5px 12px; font-size:0.76rem;">↻ Refresh Cache</button>
+            <button type="button" onclick="refreshAllOrReload(this)" class="wb-btn wb-btn-gold" style="padding:5px 12px; font-size:0.76rem;">↻ Refresh Live API</button>
         </div>
     </div>
+
+    {{-- Primary Featured Market Today's Result Yellow Box --}}
+    @if ($primaryMarket)
+        @include('partials.live-result-card', ['market' => $primaryMarket])
+        @include('partials.tips-card', ['market' => $primaryMarket, 'tip' => $latestTip, 'showAllTipsButton' => true])
+    @endif
 
     {{-- Today Lucky Number (Golden Ank & Final Ank) --}}
     <div class="wb-para-box">
@@ -30,12 +36,7 @@
         </div>
     </div>
 
-    {{-- Primary Featured Market Live Result Card --}}
-    @if ($primaryMarket)
-        @include('partials.live-result-card', ['market' => $primaryMarket])
-    @endif
-
-    {{-- LIVE RESULT Section (matching bossdp.in LIVE RESULT) --}}
+    {{-- LIVE RESULT Section --}}
     <div class="wb-pink-heading" id="live-board">🔴 LIVE RESULT</div>
     <div class="wb-market-list">
         @foreach ($liveMarkets as $m)
@@ -56,7 +57,7 @@
         @endforeach
     </div>
 
-    {{-- WORLD ME SABSE FAST WEST BENGAL BAZAR RESULT + Instant Search & Day/Night Filter --}}
+    {{-- WORLD ME SABSE FAST WEST BENGAL BAZAR RESULT + Search & Filter --}}
     <div class="wb-pink-heading">🏆 WORLD ME SABSE FAST WEST BENGAL BAZAR RESULT</div>
 
     <div class="wb-search-strip">
@@ -98,7 +99,19 @@
         @endforeach
     </div>
 
-    {{-- Starline & 36 Bazar Tables (4 columns Time | Result | Time | Result) --}}
+    {{-- Recent West Bengal Bazar Panel Chart Preview (Full Container Width) --}}
+    @if ($primaryMarket && $primaryWeeks->isNotEmpty())
+        <div class="kc-panel-hero">
+            <h2>{{ $primaryMarket->name }} PANEL CHART (LATEST WEEKS)</h2>
+        </div>
+        @include('partials.panel-table', ['market' => $primaryMarket, 'weeks' => $primaryWeeks])
+        <div class="wb-jump-row">
+            <a href="{{ route('panel.record', $primaryMarket->slug) }}" class="kc-red-btn">View Full {{ $primaryMarket->name }} Panel Chart</a>
+            <a href="{{ route('jodi.record', $primaryMarket->slug) }}" class="wb-btn wb-btn-green">View Full Jodi Chart</a>
+        </div>
+    @endif
+
+    {{-- Starline & 36 Bazar Tables --}}
     @foreach ($starlineBoards as $boardName => $rows)
         <div class="wb-chart-wrapper" style="margin:16px 0; border-color:#f59e0b;">
             <h3 class="wb-indigo-bar" style="background:linear-gradient(90deg, #b45309, #f59e0b, #b45309); color:#0f172a;">★ {{ $boardName }} RESULT ★</h3>
@@ -124,22 +137,6 @@
             </div>
         </div>
     @endforeach
-
-    {{-- Three Color-Cycling Weekly Charts (bossdp.in .sun-section) --}}
-    <div class="wb-sun-section">
-        <h4 class="wb-sun-head">West Bengal Bazar Weekly Patti &amp; Panel Chart ({{ now()->startOfWeek()->format('d-m-Y') }} To {{ now()->endOfWeek()->format('d-m-Y') }})</h4>
-        <div class="wb-sun-body">{!! nl2br(e($settings['weekly_patti_chart'] ?? '')) !!}</div>
-    </div>
-
-    <div class="wb-sun-section">
-        <h4 class="wb-sun-head">West Bengal Bazar Weekly Open To Close Ank Line</h4>
-        <div class="wb-sun-body">{!! nl2br(e($settings['weekly_ank_chart'] ?? '')) !!}</div>
-    </div>
-
-    <div class="wb-sun-section">
-        <h4 class="wb-sun-head">West Bengal Bazar Weekly Jodi Chart</h4>
-        <div class="wb-sun-body">{!! nl2br(e($settings['weekly_jodi_chart'] ?? '')) !!}</div>
-    </div>
 
     {{-- FREE GUESSING DAILY --}}
     @if ($guessings->isNotEmpty())
@@ -175,7 +172,7 @@
         </div>
     </div>
 
-    {{-- Two 9-column Weekly Fix Open-Close Tables (matching bossdp.in .marathi_table) --}}
+    {{-- Weekly Fix Open-Close Tables --}}
     @foreach ($fixBoards as $boardTitle => $rows)
         <div class="wb-chart-wrapper" style="margin:16px 0;">
             <div class="wb-table-scroll">
@@ -202,10 +199,9 @@
         </div>
     @endforeach
 
-    {{-- Jodi Chart & Panel Chart Directories --}}
+    {{-- 3 Reference Directory Boxes (Jodi Records, Panel Records, Matka Tips) --}}
     @include('partials.directory', ['allMarkets' => $markets])
 
-    {{-- Bottom Result Updates / SEO Summary --}}
     <div class="wb-para-box">
         <h2>RESULT UPDATES &mdash; {{ $settings['site_name'] ?? 'WEST BENGAL BAZAR' }}</h2>
         <p>{{ $settings['seo_summary'] ?? '' }}</p>

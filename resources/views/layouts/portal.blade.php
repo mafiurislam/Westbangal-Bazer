@@ -26,9 +26,12 @@
             </button>
 
             <nav id="wbNav" class="wb-nav">
-                <a href="{{ route('home') }}" class="{{ request()->routeIs('home') ? 'active' : '' }}">Home (Live Results)</a>
+                <a href="{{ route('home') }}" class="{{ request()->routeIs('home') ? 'active' : '' }}">Home</a>
                 <a href="{{ route('panel.record', 'west-bengal-bazar') }}" class="wb-nav-results {{ request()->routeIs('panel.record') ? 'active' : '' }}">📊 Panel Chart</a>
                 <a href="{{ route('jodi.record', 'west-bengal-bazar') }}" class="{{ request()->routeIs('jodi.record') ? 'active' : '' }}">🔢 Jodi Chart</a>
+                <a href="{{ route('tips.index') }}" class="{{ request()->routeIs('tips.*') ? 'active' : '' }}">🎯 Tips &amp; Tricks</a>
+                <a href="{{ route('final.ank') }}" class="{{ request()->routeIs('final.ank') ? 'active' : '' }}">⭐ Final Ank</a>
+                <a href="{{ route('pana.220') }}" class="{{ request()->routeIs('pana.*') || request()->routeIs('jodi.family') ? 'active' : '' }}">🃏 220 Pana</a>
                 <a href="{{ route('search') }}" class="{{ request()->routeIs('search') ? 'active' : '' }}">🔍 Search</a>
                 <a href="{{ route('blog.index') }}" class="{{ request()->routeIs('blog.*') ? 'active' : '' }}">Blog</a>
             </nav>
@@ -56,7 +59,8 @@
                     <div class="wb-hero-actions">
                         <a href="{{ route('panel.record', 'west-bengal-bazar') }}" class="wb-btn wb-btn-gold">📊 West Bengal Panel Chart</a>
                         <a href="{{ route('jodi.record', 'west-bengal-bazar') }}" class="wb-btn wb-btn-green">🔢 West Bengal Jodi Chart</a>
-                        <a href="{{ route('home') }}#live-board" class="wb-btn wb-btn-outline">⚡ All Live Results</a>
+                        <a href="{{ route('tips.index', 'west-bengal-bazar') }}" class="wb-btn wb-btn-outline">🎯 Tips &amp; Tricks</a>
+                        <a href="{{ route('final.ank') }}" class="wb-btn wb-btn-outline">⭐ Final Ank</a>
                     </div>
                 </div>
 
@@ -84,15 +88,20 @@
             </div>
 
             <div class="wb-footer-links">
+                <a href="{{ route('panel.record', 'west-bengal-bazar') }}">West Bengal Panel Chart</a>
+                <a href="{{ route('jodi.record', 'west-bengal-bazar') }}">West Bengal Jodi Chart</a>
+                <a href="{{ route('tips.index') }}">Tips &amp; Tricks</a>
+                <a href="{{ route('final.ank') }}">Final Ank</a>
+                <a href="{{ route('pana.220') }}">220 Pana</a>
+                <a href="{{ route('jodi.family') }}">Jodi Family</a>
                 <a href="{{ route('page.show', 'terms-and-conditions') }}">Terms</a>
                 <a href="{{ route('contact.show') }}">Contact Us</a>
                 <a href="{{ route('page.show', 'privacy-policy') }}">Privacy Policy</a>
-                <a href="{{ route('page.show', 'cookie-policy') }}">Cookie Policy</a>
                 <a href="{{ route('page.show', 'about-us') }}">About Us</a>
                 <a href="{{ route('blog.index') }}">Blog</a>
             </div>
 
-            <div style="font-size: 0.8rem; color: #94a3b8;">
+            <div style="font-size: 0.84rem; color: #cbd5e1; margin-top: 8px;">
                 POWERED BY <strong style="color: #fde047;">{{ strtoupper($settings['site_name'] ?? 'WEST BENGAL BAZAR') }}</strong><br>
                 {{ $settings['copyright_text'] ?? 'Copyright © 2024 - 2027 West Bengal Bazar. All Rights Reserved.' }}
             </div>
@@ -100,34 +109,88 @@
     </footer>
 
     <div class="wb-floating-actions">
-        <button type="button" class="wb-float-btn wb-float-refresh" onclick="window.location.reload()">↻ Refresh</button>
+        <button type="button" class="wb-float-btn wb-float-refresh" onclick="refreshAllOrReload(this)">↻ Refresh</button>
         <a href="#top" class="wb-float-btn wb-float-top" style="text-align:center;">▲ Top</a>
     </div>
 
     <script>
         function refreshLiveMarket(slug, btn) {
-            const card = btn ? btn.closest('[data-live-card]') : null;
-            const numEl = card ? card.querySelector('[data-live-number]') : null;
-            const timeEl = card ? card.querySelector('[data-live-updated]') : null;
-            if (btn) btn.classList.add('spinning');
+            if (btn) {
+                btn.classList.add('spinning');
+                btn.disabled = true;
+            }
 
-            fetch('/api/live-result/' + encodeURIComponent(slug), {
-                headers: { 'Accept': 'application/json' }
+            fetch('/api/live-result/' + encodeURIComponent(slug) + '?_t=' + Date.now(), {
+                headers: { 'Accept': 'application/json' },
+                cache: 'no-store'
             })
-            .then(r => r.json())
+            .then(r => {
+                if (!r.ok) throw new Error('Network error');
+                return r.json();
+            })
             .then(data => {
-                if (numEl) {
-                    numEl.textContent = data.formatted_result;
-                    numEl.style.transform = 'scale(1.08)';
-                    setTimeout(() => numEl.style.transform = 'scale(1)', 220);
-                }
-                if (timeEl) {
-                    timeEl.textContent = 'Updated: ' + data.updated_at;
-                }
+                document.querySelectorAll('[data-market-slug="' + slug + '"]').forEach(card => {
+                    const numEl = card.querySelector('[data-live-number]');
+                    const timeEl = card.querySelector('[data-live-updated]');
+                    const ankEl = card.querySelector('[data-live-ank]');
+                    if (numEl) {
+                        numEl.textContent = data.formatted_result;
+                        numEl.style.transform = 'scale(1.08)';
+                        setTimeout(() => numEl.style.transform = 'scale(1)', 240);
+                    }
+                    if (timeEl && data.updated_at) {
+                        timeEl.textContent = 'Updated: ' + data.updated_at;
+                    }
+                    if (ankEl && data.final_ank !== undefined && data.final_ank !== null) {
+                        ankEl.textContent = 'Final Ank: ' + data.final_ank;
+                    }
+                });
             })
             .catch(() => window.location.reload())
             .finally(() => {
-                if (btn) setTimeout(() => btn.classList.remove('spinning'), 450);
+                if (btn) {
+                    setTimeout(() => {
+                        btn.classList.remove('spinning');
+                        btn.disabled = false;
+                    }, 400);
+                }
+            });
+        }
+
+        function refreshAllOrReload(btn) {
+            const cards = document.querySelectorAll('[data-market-slug]');
+            if (!cards.length) {
+                window.location.reload();
+                return;
+            }
+            if (btn) btn.classList.add('spinning');
+            fetch('/api/live-results?_t=' + Date.now(), {
+                headers: { 'Accept': 'application/json' },
+                cache: 'no-store'
+            })
+            .then(r => r.json())
+            .then(payload => {
+                const map = {};
+                (payload.markets || []).forEach(m => { map[m.slug] = m; });
+                cards.forEach(card => {
+                    const slug = card.getAttribute('data-market-slug');
+                    if (map[slug]) {
+                        const num = card.querySelector('[data-live-number]');
+                        const upd = card.querySelector('[data-live-updated]');
+                        if (num) {
+                            num.textContent = map[slug].formatted_result;
+                            num.style.transform = 'scale(1.08)';
+                            setTimeout(() => num.style.transform = 'scale(1)', 240);
+                        }
+                        if (upd && map[slug].updated_at) {
+                            upd.textContent = 'Updated: ' + map[slug].updated_at;
+                        }
+                    }
+                });
+            })
+            .catch(() => window.location.reload())
+            .finally(() => {
+                if (btn) setTimeout(() => btn.classList.remove('spinning'), 400);
             });
         }
 
@@ -153,25 +216,28 @@
             let sec = 30;
 
             function syncAll() {
-                fetch('/api/live-results', { headers: { 'Accept': 'application/json' } })
-                    .then(r => r.json())
-                    .then(payload => {
-                        if (timeStampEl) timeStampEl.textContent = payload.server_time;
-                        const map = {};
-                        (payload.markets || []).forEach(m => { map[m.slug] = m; });
-                        document.querySelectorAll('[data-market-slug]').forEach(el => {
-                            const slug = el.getAttribute('data-market-slug');
-                            if (map[slug]) {
-                                const num = el.querySelector('[data-live-number]');
-                                if (num && num.textContent.trim() !== map[slug].formatted_result) {
-                                    num.textContent = map[slug].formatted_result;
-                                    num.style.transform = 'scale(1.1)';
-                                    setTimeout(() => num.style.transform = 'scale(1)', 300);
-                                }
+                fetch('/api/live-results?_t=' + Date.now(), {
+                    headers: { 'Accept': 'application/json' },
+                    cache: 'no-store'
+                })
+                .then(r => r.json())
+                .then(payload => {
+                    if (timeStampEl) timeStampEl.textContent = payload.server_time;
+                    const map = {};
+                    (payload.markets || []).forEach(m => { map[m.slug] = m; });
+                    document.querySelectorAll('[data-market-slug]').forEach(el => {
+                        const slug = el.getAttribute('data-market-slug');
+                        if (map[slug]) {
+                            const num = el.querySelector('[data-live-number]');
+                            if (num && num.textContent.trim() !== map[slug].formatted_result) {
+                                num.textContent = map[slug].formatted_result;
+                                num.style.transform = 'scale(1.1)';
+                                setTimeout(() => num.style.transform = 'scale(1)', 300);
                             }
-                        });
-                    })
-                    .catch(() => {});
+                        }
+                    });
+                })
+                .catch(() => {});
             }
 
             if (toggleBtn) {

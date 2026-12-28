@@ -10,7 +10,9 @@ use App\Models\Page;
 use App\Models\PanelEntry;
 use App\Models\SiteSetting;
 use App\Models\StarlineEntry;
+use App\Models\TipTrick;
 use App\Models\WeeklyFixRow;
+use App\Services\MatkaResultService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -34,7 +36,20 @@ class PortalController extends Controller
 
         $liveMarkets = $markets->filter(
             fn (Market $m) => $m->is_featured || in_array($m->live_status, ['live', 'open_only', 'loading'], true)
-        )->take(8);
+        )->take(10);
+
+        $latestTip = $primaryMarket
+            ? TipTrick::query()
+                ->where('market_id', $primaryMarket->id)
+                ->where('is_active', true)
+                ->orderByDesc('tip_date')
+                ->orderByDesc('id')
+                ->first()
+            : null;
+
+        $primaryWeeks = $primaryMarket
+            ? $primaryMarket->panelWeeks()->with('entries')->orderByDesc('week_start')->take(12)->get()->reverse()->values()
+            : collect();
 
         $starlineBoards = StarlineEntry::query()
             ->orderBy('board_name')
@@ -55,6 +70,8 @@ class PortalController extends Controller
             'markets',
             'primaryMarket',
             'liveMarkets',
+            'latestTip',
+            'primaryWeeks',
             'starlineBoards',
             'guessings',
             'fixBoards'
@@ -63,7 +80,8 @@ class PortalController extends Controller
 
     public function panelChart(string $slug, Request $request): View
     {
-        $market = Market::query()->where('slug', $slug)->where('is_active', true)->firstOrFail();
+        $resolvedSlug = $slug === 'main-bazar' ? 'west-bengal-bazar' : $slug;
+        $market = Market::query()->where('slug', $resolvedSlug)->where('is_active', true)->firstOrFail();
         $settings = SiteSetting::allAsMap();
         $allMarkets = Market::query()->where('is_active', true)->orderBy('sort_order')->get();
 
@@ -81,6 +99,12 @@ class PortalController extends Controller
         }
         $weeks = $weeksQuery->get();
 
+        $latestTip = $market->tipsTricks()
+            ->where('is_active', true)
+            ->orderByDesc('tip_date')
+            ->orderByDesc('id')
+            ->first();
+
         $stats = $this->computeChartStats($market);
 
         return view('portal.panel-record', compact(
@@ -90,17 +114,24 @@ class PortalController extends Controller
             'weeks',
             'availableYears',
             'yearFilter',
+            'latestTip',
             'stats'
         ));
     }
 
     public function jodiChart(string $slug): View
     {
-        $market = Market::query()->where('slug', $slug)->where('is_active', true)->firstOrFail();
+        $resolvedSlug = $slug === 'main-bazar' ? 'west-bengal-bazar' : $slug;
+        $market = Market::query()->where('slug', $resolvedSlug)->where('is_active', true)->firstOrFail();
         $settings = SiteSetting::allAsMap();
         $allMarkets = Market::query()->where('is_active', true)->orderBy('sort_order')->get();
 
         $weeks = $market->panelWeeks()->with('entries')->orderBy('week_start')->get();
+        $latestTip = $market->tipsTricks()
+            ->where('is_active', true)
+            ->orderByDesc('tip_date')
+            ->orderByDesc('id')
+            ->first();
         $stats = $this->computeChartStats($market);
 
         return view('portal.jodi-chart', compact(
@@ -108,8 +139,107 @@ class PortalController extends Controller
             'settings',
             'allMarkets',
             'weeks',
+            'latestTip',
             'stats'
         ));
+    }
+
+    public function tipsAndTricks(?string $slug = null): View
+    {
+        $settings = SiteSetting::allAsMap();
+        $allMarkets = Market::query()->where('is_active', true)->orderBy('sort_order')->get();
+
+        $resolvedSlug = $slug === 'main-bazar' ? 'west-bengal-bazar' : $slug;
+        $selectedMarket = $resolvedSlug
+            ? $allMarkets->firstWhere('slug', $resolvedSlug)
+            : ($allMarkets->firstWhere('slug', 'west-bengal-bazar') ?? $allMarkets->first());
+
+        $tipsQuery = TipTrick::query()
+            ->with('market')
+            ->where('is_active', true)
+            ->orderByDesc('tip_date')
+            ->orderByDesc('id');
+
+        if ($selectedMarket) {
+            $tipsQuery->where('market_id', $selectedMarket->id);
+        }
+
+        $tips = $tipsQuery->paginate(12);
+
+        return view('portal.tips-tricks', compact(
+            'settings',
+            'allMarkets',
+            'selectedMarket',
+            'tips'
+        ));
+    }
+
+    public function panaChart(string $type = '220'): View
+    {
+        $settings = SiteSetting::allAsMap();
+        $allMarkets = Market::query()->where('is_active', true)->orderBy('sort_order')->get();
+
+        $meta = match ($type) {
+            'sp' => [
+                'title' => 'SP PANA CHART',
+                'subtitle' => 'Complete 120 Single Pana (SP) Chart Grouped by Ank 1 to 0',
+                'desc' => 'Single Pana contains 3 unique digits whose sum modulo 10 gives the corresponding Ank (12 Single Panas per Ank).',
+            ],
+            'dp' => [
+                'title' => 'DP PANA CHART',
+                'subtitle' => 'Complete 90 Double Pana (DP) Chart Grouped by Ank 1 to 0',
+                'desc' => 'Double Pana contains exactly two repeating digits and one distinct digit (9 Double Panas per Ank).',
+            ],
+            'tp' => [
+                'title' => 'TP PANA CHART',
+                'subtitle' => 'Complete Triple Pana (TP) Chart Grouped by Ank 1 to 0',
+                'desc' => 'Triple Pana contains three identical digits (000 through 999), 1 Triple Pana per Ank.',
+            ],
+            default => [
+                'title' => '220 PANA CHART',
+                'subtitle' => 'Complete 220 Pana / Patti Chart (SP + DP + TP) Grouped by Ank 1 to 0',
+                'desc' => 'All 220 classic 3-digit Patti combinations (120 Single Pana + 90 Double Pana + 10 Triple Pana) organized by Ank.',
+            ],
+        };
+
+        $groups = MatkaResultService::generatePanaGroups($type);
+        $totalCount = collect($groups)->flatten()->count();
+
+        return view('portal.pana-chart', compact(
+            'settings',
+            'allMarkets',
+            'type',
+            'meta',
+            'groups',
+            'totalCount'
+        ));
+    }
+
+    public function jodiFamilyChart(): View
+    {
+        $settings = SiteSetting::allAsMap();
+        $allMarkets = Market::query()->where('is_active', true)->orderBy('sort_order')->get();
+        $families = MatkaResultService::jodiFamilies();
+
+        return view('portal.jodi-family', compact('settings', 'allMarkets', 'families'));
+    }
+
+    public function finalAnk(): View
+    {
+        $settings = SiteSetting::allAsMap();
+        $allMarkets = Market::query()->where('is_active', true)->orderBy('sort_order')->get();
+
+        $quadrants = json_decode($settings['golden_ank_quadrants'] ?? '[]', true);
+        if (! is_array($quadrants) || count($quadrants) === 0) {
+            $quadrants = [
+                ['ank' => '6', 'top_l' => '178', 'top_r' => '268', 'bot_l' => '790', 'bot_r' => '330', 'jodi' => '62-26'],
+                ['ank' => '7', 'top_l' => '124', 'top_r' => '359', 'bot_l' => '458', 'bot_r' => '665', 'jodi' => '71-17'],
+                ['ank' => '9', 'top_l' => '234', 'top_r' => '180', 'bot_l' => '478', 'bot_r' => '568', 'jodi' => '95-59'],
+                ['ank' => '0', 'top_l' => '145', 'top_r' => '280', 'bot_l' => '370', 'bot_r' => '460', 'jodi' => '03-30'],
+            ];
+        }
+
+        return view('portal.final-ank', compact('settings', 'allMarkets', 'quadrants'));
     }
 
     public function search(Request $request): View
@@ -187,12 +317,15 @@ class PortalController extends Controller
 
     public function liveResultJson(string $slug): JsonResponse
     {
-        $market = Market::query()->where('slug', $slug)->where('is_active', true)->firstOrFail();
+        $resolvedSlug = $slug === 'main-bazar' ? 'west-bengal-bazar' : $slug;
+        $market = Market::query()->where('slug', $resolvedSlug)->where('is_active', true)->firstOrFail();
 
         return response()->json([
             'slug' => $market->slug,
             'name' => $market->name,
             'session_type' => $market->session_type,
+            'open_time' => $market->open_time,
+            'close_time' => $market->close_time,
             'formatted_result' => $market->formatted_result,
             'open_patti' => $market->open_patti,
             'jodi' => $market->jodi,
@@ -200,6 +333,10 @@ class PortalController extends Controller
             'live_status' => $market->live_status,
             'final_ank' => $market->final_ank,
             'updated_at' => optional($market->last_result_at)->format('d M Y, h:i A') ?? now()->format('d M Y, h:i A'),
+            'server_time' => now()->format('d M Y, h:i:s A'),
+        ], 200, [
+            'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
+            'Pragma' => 'no-cache',
         ]);
     }
 
@@ -213,11 +350,16 @@ class PortalController extends Controller
                 'slug' => $m->slug,
                 'name' => $m->name,
                 'session_type' => $m->session_type,
+                'open_time' => $m->open_time,
+                'close_time' => $m->close_time,
                 'formatted_result' => $m->formatted_result,
                 'live_status' => $m->live_status,
                 'final_ank' => $m->final_ank,
-                'updated_at' => optional($m->last_result_at)->format('d M Y, h:i A'),
+                'updated_at' => optional($m->last_result_at)->format('d M Y, h:i A') ?? now()->format('d M Y, h:i A'),
             ]),
+        ], 200, [
+            'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
+            'Pragma' => 'no-cache',
         ]);
     }
 

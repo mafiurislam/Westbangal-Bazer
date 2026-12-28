@@ -245,15 +245,15 @@ class DatabaseSeeder extends Seeder
                 'days_per_week' => 7,
                 'open_time' => '07:00 PM',
                 'close_time' => '08:00 PM',
-                'open_patti' => '479',
-                'jodi' => '05',
-                'close_patti' => '258',
+                'open_patti' => '220',
+                'jodi' => '43',
+                'close_patti' => '599',
                 'live_status' => 'declared',
-                'final_ank' => '5',
-                'is_highlighted' => false,
-                'is_featured' => false,
+                'final_ank' => '3',
+                'is_highlighted' => true,
+                'is_featured' => true,
                 'sort_order' => 11,
-                'weeks' => 18,
+                'weeks' => 24,
             ],
             [
                 'name' => 'MADHUR NIGHT',
@@ -404,6 +404,7 @@ class DatabaseSeeder extends Seeder
                                     'is_live' => true,
                                 ]);
                             }
+
                             continue;
                         }
 
@@ -421,6 +422,7 @@ class DatabaseSeeder extends Seeder
                                 'color_mode' => 'auto',
                                 'is_live' => false,
                             ]);
+
                             continue;
                         }
 
@@ -454,32 +456,94 @@ class DatabaseSeeder extends Seeder
             }
 
             if ($market->tipsTricks()->count() === 0) {
-                $superJodis = ['66-61-16-11', '27-72-22-77', '38-83-33-88', '49-94-44-99'];
+                $superJodis = [
+                    '93-98-43-48-34-39-84-89',
+                    '26-21-76-71-12-17-62-67',
+                    '66-61-16-11-27-72-38-83',
+                    '49-94-44-99-05-50-00-55',
+                ];
+                $badges = ['SUPER CHANCE', 'FIXX DHAMAKA', "DON'T MISS", 'SUPER CHANCE'];
                 for ($t = 0; $t < 4; $t++) {
                     $tipDate = $today->copy()->subDays($t);
                     $base = ($market->id + $t) % 10;
 
-                    TipTrick::query()->create([
-                        'market_id' => $market->id,
-                        'tip_date' => $tipDate->toDateString(),
-                        'first_turn' => [
+                    $firstMatrix = [
+                        [
                             ['val' => '46', 'color' => 'white'],
                             ['val' => (($base + 1) % 10).'3', 'color' => 'yellow'],
                             ['val' => '84', 'color' => 'pink'],
                             ['val' => (($base + 5) % 10).'1', 'color' => 'white'],
                             ['val' => '27', 'color' => 'blue'],
+                            ['val' => '18', 'color' => 'white'],
+                        ],
+                        [
+                            ['val' => '38', 'color' => 'white'],
+                            ['val' => '61', 'color' => 'white'],
+                            ['val' => (($base + 2) % 10).'7', 'color' => 'yellow'],
+                            ['val' => '50', 'color' => 'pink'],
+                            ['val' => '94', 'color' => 'white'],
+                            ['val' => '49', 'color' => 'blue'],
+                        ],
+                        [
+                            ['val' => '72', 'color' => 'blue'],
+                            ['val' => '05', 'color' => 'pink'],
+                            ['val' => '33', 'color' => 'white'],
+                            ['val' => (($base + 4) % 10).'9', 'color' => 'yellow'],
+                            ['val' => '16', 'color' => 'white'],
+                            ['val' => '88', 'color' => 'white'],
+                        ],
+                        [
+                            ['val' => '12', 'color' => 'white'],
+                            ['val' => '67', 'color' => 'white'],
+                            ['val' => '93', 'color' => 'blue'],
+                            ['val' => '48', 'color' => 'white'],
+                            ['val' => '84', 'color' => 'yellow'],
                             ['val' => '**', 'color' => 'white'],
                         ],
-                        'running_turn' => [
+                    ];
+
+                    $runningMatrix = [
+                        [
                             ['val' => '18', 'color' => 'white'],
                             ['val' => (($base + 3) % 10).'8', 'color' => 'yellow'],
                             ['val' => '50', 'color' => 'pink'],
                             ['val' => '94', 'color' => 'blue'],
                             ['val' => '61', 'color' => 'white'],
+                            ['val' => '76', 'color' => 'white'],
+                        ],
+                        [
+                            ['val' => '29', 'color' => 'white'],
+                            ['val' => '43', 'color' => 'pink'],
+                            ['val' => '89', 'color' => 'white'],
+                            ['val' => '17', 'color' => 'yellow'],
+                            ['val' => '62', 'color' => 'white'],
+                            ['val' => '34', 'color' => 'blue'],
+                        ],
+                        [
+                            ['val' => '54', 'color' => 'blue'],
+                            ['val' => '09', 'color' => 'white'],
+                            ['val' => '71', 'color' => 'yellow'],
+                            ['val' => '26', 'color' => 'white'],
+                            ['val' => '98', 'color' => 'pink'],
+                            ['val' => '39', 'color' => 'white'],
+                        ],
+                        [
+                            ['val' => '14', 'color' => 'white'],
+                            ['val' => '69', 'color' => 'white'],
+                            ['val' => '82', 'color' => 'white'],
+                            ['val' => '37', 'color' => 'blue'],
+                            ['val' => '44', 'color' => 'white'],
                             ['val' => $t === 0 ? '??' : '84', 'color' => 'yellow'],
                         ],
+                    ];
+
+                    TipTrick::query()->create([
+                        'market_id' => $market->id,
+                        'tip_date' => $tipDate->toDateString(),
+                        'first_turn' => $firstMatrix,
+                        'running_turn' => $runningMatrix,
                         'super_jodi' => $superJodis[$t % count($superJodis)],
-                        'note_badge' => "DON'T MISS",
+                        'note_badge' => $badges[$t % count($badges)],
                         'is_active' => true,
                     ]);
                 }
@@ -644,7 +708,7 @@ class DatabaseSeeder extends Seeder
             [
                 'slug' => 'cookie-policy',
                 'title' => 'Cookie Policy',
-                'content' => "West Bengal Bazar uses essential session cookies only to maintain secure administrative authentication and protect forms against cross-site request forgery (CSRF). No third-party intrusive ad-tracking pop-unders are used on this portal.",
+                'content' => 'West Bengal Bazar uses essential session cookies only to maintain secure administrative authentication and protect forms against cross-site request forgery (CSRF). No third-party intrusive ad-tracking pop-unders are used on this portal.',
             ],
         ];
 

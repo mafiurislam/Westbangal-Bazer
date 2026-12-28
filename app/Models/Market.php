@@ -72,7 +72,7 @@ class Market extends Model
         }
 
         if ($this->open_patti && $this->jodi) {
-            return "{$open}-{$jodi}";
+            return "{$open}-{$jodi}-";
         }
 
         return $open;
@@ -80,7 +80,7 @@ class Market extends Model
 
     public function getDayHeadersAttribute(): array
     {
-        $days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+        $days = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
 
         return array_slice($days, 0, max(5, min(7, (int) $this->days_per_week)));
     }
