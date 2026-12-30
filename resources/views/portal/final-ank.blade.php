@@ -12,7 +12,7 @@
     <div class="kc-result-box">
         <div class="kc-today-pill">Today's Final Ank</div>
         <div class="kc-result-val" style="font-size:clamp(1.1rem, 2.6vw, 1.55rem); color:#9f1239;">
-            {{ $settings['final_ank_ticker'] ?? 'WEST BENGAL BAZAR - 4 ★ KALYAN - 4' }}
+            {{ $settings['final_ank_ticker'] ?? 'WEST BENGAL BAZAR - 4 ★ RAJDHANI NIGHT - 3' }}
         </div>
         <div style="font-size:0.95rem; font-weight:800; color:#047857;">
             GOLDEN ANK: {{ $settings['golden_ank'] ?? '6 - 7 - 9 - 0' }}

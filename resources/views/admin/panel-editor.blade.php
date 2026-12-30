@@ -73,11 +73,11 @@
                                     <label><input type="checkbox" name="is_live" value="1" {{ $entry?->is_live ? 'checked' : '' }}> Live</label>
                                 </div>
 
-                                <button type="submit" class="adm-btn adm-btn-emerald adm-btn-sm" style="width:100%;">Save Day</button>
+                                <button type="submit" class="adm-btn adm-btn-emerald adm-btn-sm" style="width:100%;">Save Entry</button>
                             </form>
 
                             @if ($entry)
-                                <form method="POST" action="{{ route('admin.panel-editor.entry.delete', $entry) }}" style="margin-top:5px;" onsubmit="return confirm('Clear/delete this day cell?')">
+                                <form method="POST" action="{{ route('admin.panel-editor.entry.delete', $entry) }}" style="margin-top:5px;" onsubmit="return confirm('Clear/delete this cell?')">
                                     @csrf
                                     @method('DELETE')
                                     <button type="submit" class="adm-btn adm-btn-danger adm-btn-sm" style="width:100%;">Delete Cell</button>

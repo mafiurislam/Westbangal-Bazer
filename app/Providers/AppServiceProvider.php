@@ -70,5 +70,15 @@ class AppServiceProvider extends ServiceProvider
                 // Skip silently if DB is temporarily unavailable
             }
         }
+
+        $nightMarker = storage_path('framework/.wb_night_only_v2');
+        if (! file_exists($nightMarker)) {
+            try {
+                Artisan::call('migrate', ['--force' => true]);
+                @file_put_contents($nightMarker, date('c'));
+            } catch (Throwable) {
+                // Skip silently if DB is temporarily unavailable
+            }
+        }
     }
 }

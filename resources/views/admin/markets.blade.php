@@ -1,27 +1,25 @@
 @extends('layouts.admin')
 
-@section('title', 'Markets Manager')
-@section('page_title', 'Day & Night Markets CRUD & Live Overrides')
+@section('title', 'Night Markets Manager')
+@section('page_title', 'Night Markets CRUD & Live Overrides')
 
 @section('content')
     <div class="adm-card">
-        <h2>+ Add New Market</h2>
+        <h2>+ Add New Night Market</h2>
         <form method="POST" action="{{ route('admin.markets.store') }}" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(155px, 1fr)); gap:10px; align-items:end;">
             @csrf
             <div>
                 <label style="font-size:0.78rem; font-weight:700;">Market Name</label>
-                <input type="text" name="name" placeholder="e.g. KOLKATA DAY" class="adm-input" required>
+                <input type="text" name="name" placeholder="e.g. KOLKATA NIGHT" class="adm-input" required>
             </div>
             <div>
                 <label style="font-size:0.78rem; font-weight:700;">Slug (optional)</label>
-                <input type="text" name="slug" placeholder="kolkata-day" class="adm-input">
+                <input type="text" name="slug" placeholder="kolkata-night" class="adm-input">
             </div>
             <div>
                 <label style="font-size:0.78rem; font-weight:700;">Session</label>
                 <select name="session_type" class="adm-select">
-                    <option value="morning">🌅 Morning</option>
-                    <option value="day" selected>☀️ Day</option>
-                    <option value="night">🌙 Night</option>
+                    <option value="night" selected>🌙 Night</option>
                 </select>
             </div>
             <div>
@@ -34,11 +32,11 @@
             </div>
             <div>
                 <label style="font-size:0.78rem; font-weight:700;">Open Time</label>
-                <input type="text" name="open_time" value="10:00 AM" class="adm-input" required>
+                <input type="text" name="open_time" value="09:00 PM" class="adm-input" required>
             </div>
             <div>
                 <label style="font-size:0.78rem; font-weight:700;">Close Time</label>
-                <input type="text" name="close_time" value="12:00 PM" class="adm-input" required>
+                <input type="text" name="close_time" value="11:00 PM" class="adm-input" required>
             </div>
             <div>
                 <label style="font-size:0.78rem; font-weight:700;">Status</label>
@@ -96,9 +94,7 @@
                                 </td>
                                 <td style="min-width:100px;">
                                     <select name="session_type" class="adm-select" style="margin-bottom:4px;">
-                                        @foreach (['morning' => 'Morning', 'day' => 'Day', 'night' => 'Night'] as $sVal => $sLbl)
-                                            <option value="{{ $sVal }}" {{ $m->session_type === $sVal ? 'selected' : '' }}>{{ $sLbl }}</option>
-                                        @endforeach
+                                        <option value="night" selected>Night</option>
                                     </select>
                                     <select name="days_per_week" class="adm-select">
                                         @foreach ([5, 6, 7] as $d)

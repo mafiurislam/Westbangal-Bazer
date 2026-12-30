@@ -14,7 +14,7 @@
             <div class="adm-stat-val" style="color:#047857;">{{ number_format($stats['weeks']) }}</div>
         </div>
         <div class="adm-stat" style="border-color:#f59e0b;">
-            <div class="adm-stat-label">Total Day Entries</div>
+            <div class="adm-stat-label">Total Chart Entries</div>
             <div class="adm-stat-val" style="color:#b45309;">{{ number_format($stats['entries']) }}</div>
         </div>
         <div class="adm-stat" style="border-color:#ec4899;">
@@ -22,7 +22,7 @@
             <div class="adm-stat-val" style="color:#be185d;">{{ $stats['tips'] }}</div>
         </div>
         <div class="adm-stat" style="border-color:#6366f1;">
-            <div class="adm-stat-label">Starline &amp; Fix Rows</div>
+            <div class="adm-stat-label">Free Guessing Cards</div>
             <div class="adm-stat-val" style="color:#4338ca;">{{ $stats['widgets'] }}</div>
         </div>
         <div class="adm-stat" style="border-color:{{ $stats['unread_messages'] > 0 ? '#ef4444' : '#10b981' }};">
@@ -46,12 +46,10 @@
         <div style="display:flex; flex-wrap:wrap; gap:7px;">
             <a href="#sec-refresh" class="adm-btn adm-btn-cyan adm-btn-sm">⏱ Refresh &amp; Schedule</a>
             <a href="#sec-publish" class="adm-btn adm-btn-gold adm-btn-sm">⚡ Quick Publish</a>
-            <a href="#sec-markets" class="adm-btn adm-btn-primary adm-btn-sm">🏛 Markets &amp; Timings ({{ $markets->count() }})</a>
+            <a href="#sec-markets" class="adm-btn adm-btn-primary adm-btn-sm">🏛 Night Markets ({{ $markets->count() }})</a>
             <a href="#sec-cells" class="adm-btn adm-btn-emerald adm-btn-sm">📅 Panel/Jodi Cells</a>
-            <a href="#sec-starline" class="adm-btn adm-btn-indigo adm-btn-sm">⭐ Starline &amp; 36 Bazar ({{ $starlines->count() }})</a>
             <a href="#sec-guessing" class="adm-btn adm-btn-magenta adm-btn-sm">🎯 Free Guessing ({{ $guessings->count() }})</a>
             <a href="#sec-tips" class="adm-btn adm-btn-danger adm-btn-sm">🔥 1st/Running Turn &amp; Super Jodi</a>
-            <a href="#sec-fix" class="adm-btn adm-btn-gold adm-btn-sm">📋 Weekly Fix Tables</a>
         </div>
     </div>
 
@@ -120,9 +118,7 @@
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
             <h2 style="margin:0;">⚡ Quick Result Publisher (Syncs Today's Result, Panel, Jodi, Passing &amp; API)</h2>
             <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                <button type="button" class="adm-btn adm-btn-primary adm-btn-sm" onclick="filterPublishMarkets('all')">All</button>
-                <button type="button" class="adm-btn adm-btn-gold adm-btn-sm" onclick="filterPublishMarkets('day')">☀️ Day / Morning</button>
-                <button type="button" class="adm-btn adm-btn-indigo adm-btn-sm" onclick="filterPublishMarkets('night')">🌙 Night</button>
+                <span class="adm-btn adm-btn-indigo adm-btn-sm" style="cursor:default;">🌙 Night Markets Only</span>
             </div>
         </div>
 
@@ -196,19 +192,17 @@
         </div>
 
         <details style="margin-bottom:14px; border:1.5px dashed #2563eb; border-radius:12px; padding:10px; background:#eff6ff;">
-            <summary style="cursor:pointer; font-weight:800; color:#1e40af;">➕ Create New Market (Day / Morning / Night)</summary>
+            <summary style="cursor:pointer; font-weight:800; color:#1e40af;">➕ Create New Night Market</summary>
             <form method="POST" action="{{ route('admin.markets.store') }}" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:10px; align-items:end; margin-top:10px;">
                 @csrf
                 <div>
                     <label style="font-size:0.75rem; font-weight:700;">Market Name</label>
-                    <input type="text" name="name" placeholder="KOLKATA DAY" class="adm-input" required>
+                    <input type="text" name="name" placeholder="KOLKATA NIGHT" class="adm-input" required>
                 </div>
                 <div>
                     <label style="font-size:0.75rem; font-weight:700;">Session</label>
                     <select name="session_type" class="adm-select">
-                        <option value="morning">Morning</option>
-                        <option value="day" selected>Day</option>
-                        <option value="night">Night</option>
+                        <option value="night" selected>Night</option>
                     </select>
                 </div>
                 <div>
@@ -221,11 +215,11 @@
                 </div>
                 <div>
                     <label style="font-size:0.75rem; font-weight:700;">Open Time</label>
-                    <input type="text" name="open_time" value="10:00 AM" class="adm-input" required>
+                    <input type="text" name="open_time" value="09:00 PM" class="adm-input" required>
                 </div>
                 <div>
                     <label style="font-size:0.75rem; font-weight:700;">Close Time</label>
-                    <input type="text" name="close_time" value="12:00 PM" class="adm-input" required>
+                    <input type="text" name="close_time" value="11:00 PM" class="adm-input" required>
                 </div>
                 <div>
                     <label style="font-size:0.75rem; font-weight:700;">Status</label>
@@ -272,9 +266,7 @@
                                     <input type="text" name="name" value="{{ $m->name }}" class="adm-input" style="padding:6px; font-weight:800; margin-bottom:4px;">
                                     <div style="display:grid; grid-template-columns:1fr 1fr; gap:4px;">
                                         <select name="session_type" class="adm-select" style="padding:4px; font-size:0.74rem;">
-                                            @foreach (['morning' => 'Morning', 'day' => 'Day', 'night' => 'Night'] as $sVal => $sLbl)
-                                                <option value="{{ $sVal }}" {{ $m->session_type === $sVal ? 'selected' : '' }}>{{ $sLbl }}</option>
-                                            @endforeach
+                                            <option value="night" selected>Night</option>
                                         </select>
                                         <select name="days_per_week" class="adm-select" style="padding:4px; font-size:0.74rem;">
                                             @foreach ([5, 6, 7] as $d)
@@ -377,7 +369,7 @@
                                 <td style="white-space:nowrap;">
                                     <button type="submit" class="adm-btn adm-btn-emerald adm-btn-sm">Update</button>
                             </form>
-                                    <form method="POST" action="{{ route('admin.panel-editor.entry.delete', $entry) }}" style="display:inline;" onsubmit="return confirm('Delete this day entry?')">
+                                    <form method="POST" action="{{ route('admin.panel-editor.entry.delete', $entry) }}" style="display:inline;" onsubmit="return confirm('Delete this entry?')">
                                         @csrf
                                         @method('DELETE')
                                         <button type="submit" class="adm-btn adm-btn-danger adm-btn-sm">Delete</button>
@@ -392,52 +384,7 @@
         </div>
     </div>
 
-    {{-- 5. Starline & 36 Bazar Results Inline CRUD --}}
-    <div id="sec-starline" class="adm-card" style="border:2px solid #6366f1;">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
-            <h2 style="margin:0;">⭐ Starline &amp; 36 Bazar Outcomes (Create, Edit, Update, Delete)</h2>
-            <a href="{{ route('admin.result-widgets') }}" class="adm-btn adm-btn-indigo adm-btn-sm">Full Widgets &amp; Golden Ank 2×2 →</a>
-        </div>
-
-        <form method="POST" action="{{ route('admin.result-widgets.starline.store') }}" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:8px; align-items:end; margin-bottom:12px;">
-            @csrf
-            <input type="text" name="board_name" value="WEST BENGAL STARLINE" placeholder="Board Name" class="adm-input" required>
-            <input type="text" name="slot_time" placeholder="Time (e.g. 09:05 PM)" class="adm-input" required>
-            <input type="text" name="result_value" placeholder="Result (e.g. 148-3)" class="adm-input" required>
-            <input type="number" name="sort_order" value="15" placeholder="Order" class="adm-input">
-            <button type="submit" class="adm-btn adm-btn-indigo">+ Add Starline Slot</button>
-        </form>
-
-        <div style="overflow-x:auto;">
-            <table class="adm-table">
-                <thead><tr><th>Board</th><th>Time</th><th>Result</th><th>Ord</th><th>Actions</th></tr></thead>
-                <tbody>
-                    @foreach ($starlines as $s)
-                        <tr>
-                            <form method="POST" action="{{ route('admin.result-widgets.starline.update', $s) }}">
-                                @csrf
-                                @method('PUT')
-                                <td><input type="text" name="board_name" value="{{ $s->board_name }}" class="adm-input" style="padding:6px;"></td>
-                                <td><input type="text" name="slot_time" value="{{ $s->slot_time }}" class="adm-input" style="padding:6px;"></td>
-                                <td><input type="text" name="result_value" value="{{ $s->result_value }}" class="adm-input" style="padding:6px; font-weight:800; color:#9f1239;"></td>
-                                <td style="width:70px;"><input type="number" name="sort_order" value="{{ $s->sort_order }}" class="adm-input" style="padding:6px;"></td>
-                                <td style="white-space:nowrap;">
-                                    <button type="submit" class="adm-btn adm-btn-emerald adm-btn-sm">Save</button>
-                            </form>
-                                    <form method="POST" action="{{ route('admin.result-widgets.starline.delete', $s) }}" style="display:inline;">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button type="submit" class="adm-btn adm-btn-danger adm-btn-sm">Del</button>
-                                    </form>
-                                </td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
-        </div>
-    </div>
-
-    {{-- 6. Free Guessing Daily Inline CRUD --}}
+    {{-- 5. Free Guessing Daily Inline CRUD --}}
     <div id="sec-guessing" class="adm-card" style="border:2px solid #ec4899;">
         <h2>🎯 Free Guessing Daily Cards (Create, Edit, Update, Delete)</h2>
         <form method="POST" action="{{ route('admin.result-widgets.guessing.store') }}" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(160px, 1fr)); gap:8px; align-items:end; margin-bottom:12px;">
@@ -478,7 +425,7 @@
         </div>
     </div>
 
-    {{-- 7. Tips, 1st Turn, Running Turn & Super Jodi Overview --}}
+    {{-- 6. Tips, 1st Turn, Running Turn & Super Jodi Overview --}}
     <div id="sec-tips" class="adm-card" style="border:2px solid #dc2626;">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
             <h2 style="margin:0;">🔥 Tips &amp; Tricks (1st Turn, Running Turn &amp; Super Jodi)</h2>
@@ -508,52 +455,10 @@
             </table>
         </div>
     </div>
-
-    {{-- 8. Weekly Fix Tables Quick CRUD --}}
-    <div id="sec-fix" class="adm-card" style="border:2px solid #f59e0b;">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
-            <h2 style="margin:0;">📋 Weekly Fix Open-Close Tables (Update &amp; Delete)</h2>
-            <a href="{{ route('admin.result-widgets') }}" class="adm-btn adm-btn-gold adm-btn-sm">+ Add New Fix Row / Golden Ank 2×2 →</a>
-        </div>
-        @foreach ($fixBoards as $boardTitle => $rows)
-            <strong style="display:block; margin:10px 0 6px; color:#1e3a8a;">{{ $boardTitle }}</strong>
-            <div style="display:grid; gap:6px;">
-                @foreach ($rows as $row)
-                    <div style="border:1px solid #cbd5e1; padding:8px; border-radius:10px; display:grid; gap:6px;">
-                        <form method="POST" action="{{ route('admin.result-widgets.fix.update', $row) }}" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(120px, 1fr)); gap:6px; align-items:center;">
-                            @csrf
-                            @method('PUT')
-                            <strong style="font-size:0.82rem; color:#047857;">{{ $row->day_label }}</strong>
-                            @foreach ($row->pairs as $p)
-                                <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:3px;">
-                                    <input type="text" name="ank[]" value="{{ $p['ank'] ?? '' }}" class="adm-input" style="padding:4px; text-align:center;">
-                                    <input type="text" name="pana[]" value="{{ $p['pana'] ?? '' }}" class="adm-input" style="padding:4px; text-align:center;">
-                                    <input type="text" name="jodi[]" value="{{ $p['jodi'] ?? '' }}" class="adm-input" style="padding:4px; text-align:center;">
-                                </div>
-                            @endforeach
-                            <button type="submit" class="adm-btn adm-btn-emerald adm-btn-sm">Update</button>
-                        </form>
-                    </div>
-                @endforeach
-            </div>
-        @endforeach
-    </div>
 @endsection
 
 @push('scripts')
 <script>
-    function filterPublishMarkets(mode) {
-        const sel = document.getElementById('pubMarketSelect');
-        let firstVisible = null;
-        Array.from(sel.options).forEach(opt => {
-            const s = opt.getAttribute('data-session');
-            const show = (mode === 'all') || (mode === 'night' && s === 'night') || (mode === 'day' && (s === 'day' || s === 'morning'));
-            opt.hidden = !show;
-            if (show && !firstVisible) firstVisible = opt.value;
-        });
-        if (firstVisible) sel.value = firstVisible;
-    }
-
     function calcAnk(patti) {
         if (!/^\d{3}$/.test(patti)) return null;
         return (parseInt(patti[0]) + parseInt(patti[1]) + parseInt(patti[2])) % 10;

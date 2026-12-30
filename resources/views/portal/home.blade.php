@@ -1,6 +1,6 @@
 @extends('layouts.portal')
 
-@section('title', ($settings['site_name'] ?? 'West Bengal Bazar') . ' | Live Day & Night Result, Panel & Jodi Chart')
+@section('title', ($settings['site_name'] ?? 'West Bengal Bazar') . ' | Live Night Result, Panel & Jodi Chart')
 
 @section('content')
     {{-- Auto-Live Sync Bar --}}
@@ -18,10 +18,16 @@
         </div>
     </div>
 
-    {{-- Primary Featured Market Today's Result Yellow Box --}}
+    {{-- Primary Featured Market Today's Result Yellow Box (West Bengal Bazar - Managed via Admin) --}}
     @if ($primaryMarket)
         @include('partials.live-result-card', ['market' => $primaryMarket])
         @include('partials.tips-card', ['market' => $primaryMarket, 'tip' => $latestTip, 'showAllTipsButton' => true])
+    @endif
+
+    {{-- Second Featured Market Today's Result Yellow Box (Main Bazar - Auto-Synced Live from KalyanChart) --}}
+    @if ($mainBazarMarket)
+        @include('partials.live-result-card', ['market' => $mainBazarMarket])
+        @include('partials.tips-card', ['market' => $mainBazarMarket, 'tip' => $mainBazarTip, 'showAllTipsButton' => true])
     @endif
 
     {{-- Today Lucky Number (Golden Ank & Final Ank) --}}
@@ -65,15 +71,12 @@
 
     <div class="wb-search-strip">
         <div class="wb-search-form">
-            <input type="text" id="homeMarketSearch" class="wb-search-input" placeholder="Search market, Day/Night, or result (e.g. Kalyan, 189)..."
-                   oninput="filterMarketsUI(window._activeSession || 'all', this.value)">
+            <input type="text" id="homeMarketSearch" class="wb-search-input" placeholder="Search night market or result (e.g. West Bengal Bazar, 189)..."
+                   oninput="filterMarketsUI('night', this.value)">
             <a href="{{ route('search') }}" class="wb-btn wb-btn-gold" style="padding:8px 12px; font-size:0.78rem;">Deep Search</a>
         </div>
         <div class="wb-filter-pills">
-            <button type="button" class="wb-filter-pill active" onclick="setSessionFilter('all', this)">All ({{ $markets->count() }})</button>
-            <button type="button" class="wb-filter-pill" onclick="setSessionFilter('morning', this)">🌅 Morning</button>
-            <button type="button" class="wb-filter-pill" onclick="setSessionFilter('day', this)">☀️ Day</button>
-            <button type="button" class="wb-filter-pill" onclick="setSessionFilter('night', this)">🌙 Night</button>
+            <span class="wb-filter-pill active">🌙 Night Markets ({{ $markets->count() }})</span>
         </div>
     </div>
 
@@ -85,9 +88,7 @@
                  data-session="{{ $m->session_type }}"
                  data-search-text="{{ $m->name }} {{ $m->session_type }} {{ $m->formatted_result }} {{ $m->open_time }}">
                 <div style="margin-bottom:4px;">
-                    <span class="wb-session-tag wb-tag-{{ $m->session_type }}">
-                        {{ $m->session_type === 'night' ? '🌙 NIGHT' : ($m->session_type === 'morning' ? '🌅 MORNING' : '☀️ DAY') }}
-                    </span>
+                    <span class="wb-session-tag wb-tag-night">🌙 NIGHT</span>
                 </div>
                 <div class="wb-market-card-name">{{ $m->name }}</div>
                 <div class="wb-market-flex">
@@ -114,32 +115,17 @@
         </div>
     @endif
 
-    {{-- Starline & 36 Bazar Tables --}}
-    @foreach ($starlineBoards as $boardName => $rows)
-        <div class="wb-chart-wrapper" style="margin:16px 0; border-color:#f59e0b;">
-            <h3 class="wb-indigo-bar" style="background:linear-gradient(90deg, #b45309, #f59e0b, #b45309); color:#0f172a;">★ {{ $boardName }} RESULT ★</h3>
-            <div class="wb-table-scroll">
-                <table class="jodi-record-table" style="font-size:0.9rem;">
-                    <thead>
-                        <tr>
-                            <th>Time</th><th>Result</th><th>Time</th><th>Result</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach ($rows->chunk(2) as $pair)
-                            @php $pairArr = $pair->values(); @endphp
-                            <tr>
-                                <td style="font-size:0.86rem; color:#1e3a8a;">{{ $pairArr[0]->slot_time ?? '' }}</td>
-                                <td style="font-size:1rem; color:#9f1239;">{{ $pairArr[0]->result_value ?? '' }}</td>
-                                <td style="font-size:0.86rem; color:#1e3a8a;">{{ $pairArr[1]->slot_time ?? '' }}</td>
-                                <td style="font-size:1rem; color:#9f1239;">{{ $pairArr[1]->result_value ?? '' }}</td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-            </div>
+    {{-- Second Panel Chart Preview: Main Bazar (Live-Synced from KalyanChart) --}}
+    @if ($mainBazarMarket && $mainBazarWeeks->isNotEmpty())
+        <div class="kc-panel-hero">
+            <h2>{{ $mainBazarMarket->name }} PANEL CHART (LATEST WEEKS)</h2>
         </div>
-    @endforeach
+        @include('partials.panel-table', ['market' => $mainBazarMarket, 'weeks' => $mainBazarWeeks])
+        <div class="wb-jump-row">
+            <a href="{{ route('panel.record', $mainBazarMarket->slug) }}" class="kc-red-btn">View Full {{ $mainBazarMarket->name }} Panel Chart</a>
+            <a href="{{ route('jodi.record', $mainBazarMarket->slug) }}" class="wb-btn wb-btn-green">View Full Jodi Chart</a>
+        </div>
+    @endif
 
     {{-- FREE GUESSING DAILY --}}
     @if ($guessings->isNotEmpty())
@@ -175,33 +161,6 @@
         </div>
     </div>
 
-    {{-- Weekly Fix Open-Close Tables --}}
-    @foreach ($fixBoards as $boardTitle => $rows)
-        <div class="wb-chart-wrapper" style="margin:16px 0;">
-            <div class="wb-table-scroll">
-                <table class="wb-fix-table">
-                    <tr class="wb-fix-title">
-                        <td colspan="9">{{ $boardTitle }}</td>
-                    </tr>
-                    @foreach ($rows as $row)
-                        <tr>
-                            <td rowspan="2" class="wb-fix-day">{{ $row->day_label }}</td>
-                            @foreach ($row->pairs as $pair)
-                                <td rowspan="2" class="wb-fix-ank">{{ $pair['ank'] ?? '' }}</td>
-                                <td class="wb-fix-pana">{{ $pair['pana'] ?? '' }}</td>
-                            @endforeach
-                        </tr>
-                        <tr>
-                            @foreach ($row->pairs as $pair)
-                                <td class="wb-fix-jodi">{{ $pair['jodi'] ?? '' }}</td>
-                            @endforeach
-                        </tr>
-                    @endforeach
-                </table>
-            </div>
-        </div>
-    @endforeach
-
     {{-- 3 Reference Directory Boxes (Jodi Records, Panel Records, Matka Tips) --}}
     @include('partials.directory', ['allMarkets' => $markets])
 
@@ -210,16 +169,3 @@
         <p>{{ $settings['seo_summary'] ?? '' }}</p>
     </div>
 @endsection
-
-@push('scripts')
-<script>
-    window._activeSession = 'all';
-    function setSessionFilter(session, btn) {
-        window._activeSession = session;
-        document.querySelectorAll('.wb-filter-pill').forEach(p => p.classList.remove('active'));
-        if (btn) btn.classList.add('active');
-        const q = document.getElementById('homeMarketSearch')?.value || '';
-        filterMarketsUI(session, q);
-    }
-</script>
-@endpush

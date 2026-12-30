@@ -2,20 +2,15 @@
 
 @section('title', 'Search Markets, Jodi & Patti | ' . ($settings['site_name'] ?? 'West Bengal Bazar'))
 @section('hero_title', 'SEARCH MARKETS & RECORDS')
-@section('hero_subtitle', 'Find Day or Night Markets, Live Results, Specific Jodi (e.g. 84), or 3-Digit Patti (e.g. 189) Across All Charts.')
+@section('hero_subtitle', 'Find Night Markets, Live Results, Specific Jodi (e.g. 84), or 3-Digit Patti (e.g. 189) Across All Charts.')
 
 @section('content')
     <div class="wb-pink-heading">🔍 SEARCH MARKETS, JODI &amp; PATTI</div>
 
     <div class="wb-search-strip">
         <form method="GET" action="{{ route('search') }}" class="wb-search-form" style="flex-wrap:wrap;">
-            <input type="text" name="q" value="{{ $q }}" placeholder="Search market name, Jodi (e.g. 84), or Patti (e.g. 189)..." class="wb-search-input">
-            <select name="session" class="wb-search-input" style="max-width:170px;">
-                <option value="all" {{ $session === 'all' ? 'selected' : '' }}>All Sessions</option>
-                <option value="morning" {{ $session === 'morning' ? 'selected' : '' }}>🌅 Morning</option>
-                <option value="day" {{ $session === 'day' ? 'selected' : '' }}>☀️ Day</option>
-                <option value="night" {{ $session === 'night' ? 'selected' : '' }}>🌙 Night</option>
-            </select>
+            <input type="text" name="q" value="{{ $q }}" placeholder="Search night market name, Jodi (e.g. 84), or Patti (e.g. 189)..." class="wb-search-input">
+            <input type="hidden" name="session" value="night">
             <button type="submit" class="wb-btn wb-btn-gold">Search</button>
         </form>
     </div>

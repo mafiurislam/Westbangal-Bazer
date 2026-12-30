@@ -344,7 +344,7 @@
                 <a href="{{ route('admin.markets') }}" class="adm-nav-link {{ request()->routeIs('admin.markets') ? 'active' : '' }}">🏛 Markets Manager</a>
                 <a href="{{ route('admin.panel-editor') }}" class="adm-nav-link {{ request()->routeIs('admin.panel-editor') ? 'active' : '' }}">📅 Panel &amp; Jodi Editor</a>
                 <a href="{{ route('admin.tips') }}" class="adm-nav-link {{ request()->routeIs('admin.tips') ? 'active' : '' }}">🎯 Tips, Turn &amp; Super Jodi</a>
-                <a href="{{ route('admin.result-widgets') }}" class="adm-nav-link {{ request()->routeIs('admin.result-widgets') ? 'active' : '' }}">⭐ Golden Ank, Starline &amp; Fix</a>
+                <a href="{{ route('admin.result-widgets') }}" class="adm-nav-link {{ request()->routeIs('admin.result-widgets') ? 'active' : '' }}">⭐ Golden Ank &amp; Guessing</a>
                 <a href="{{ route('admin.blog') }}" class="adm-nav-link {{ request()->routeIs('admin.blog') ? 'active' : '' }}">📰 Blog Articles</a>
                 <a href="{{ route('admin.settings') }}" class="adm-nav-link {{ request()->routeIs('admin.settings') ? 'active' : '' }}">🎨 Header, Banner &amp; Settings</a>
                 <a href="{{ route('admin.pages') }}" class="adm-nav-link {{ request()->routeIs('admin.pages') ? 'active' : '' }}">📄 Pages &amp; Messages</a>
@@ -376,7 +376,7 @@
                     <a href="{{ route('admin.markets') }}" class="adm-btn adm-btn-primary adm-btn-sm">🏛 Markets</a>
                     <a href="{{ route('admin.panel-editor') }}" class="adm-btn adm-btn-emerald adm-btn-sm">📅 Edit Panel Cells</a>
                     <a href="{{ route('admin.tips') }}" class="adm-btn adm-btn-magenta adm-btn-sm">🎯 Tips &amp; Super Jodi</a>
-                    <a href="{{ route('admin.result-widgets') }}" class="adm-btn adm-btn-indigo adm-btn-sm">⭐ Golden Ank &amp; Starline</a>
+                    <a href="{{ route('admin.result-widgets') }}" class="adm-btn adm-btn-indigo adm-btn-sm">⭐ Golden Ank &amp; Guessing</a>
                     <a href="{{ route('admin.settings') }}" class="adm-btn adm-btn-cyan adm-btn-sm">🎨 Settings</a>
                 </div>
 

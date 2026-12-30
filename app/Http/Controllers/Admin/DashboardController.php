@@ -11,10 +11,9 @@ use App\Models\Page;
 use App\Models\PanelEntry;
 use App\Models\PanelWeek;
 use App\Models\SiteSetting;
-use App\Models\StarlineEntry;
 use App\Models\TipTrick;
 use App\Models\User;
-use App\Models\WeeklyFixRow;
+use App\Services\MainBazarSyncService;
 use App\Services\MatkaResultService;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
@@ -29,37 +28,40 @@ class DashboardController extends Controller
     public function index(): View
     {
         $settings = SiteSetting::allAsMap();
-        $markets = Market::query()->orderBy('sort_order')->orderBy('id')->get();
+        $markets = Market::query()->where('session_type', 'night')->orderBy('sort_order')->orderBy('id')->get();
         $stats = [
             'markets' => $markets->count(),
             'active_markets' => $markets->where('is_active', true)->count(),
             'weeks' => PanelWeek::query()->count(),
             'entries' => PanelEntry::query()->count(),
             'tips' => TipTrick::query()->count(),
-            'widgets' => StarlineEntry::query()->count() + WeeklyFixRow::query()->count(),
+            'widgets' => FreeGuessing::query()->count(),
             'unread_messages' => ContactMessage::query()->where('is_read', false)->count(),
         ];
 
         $recentEntries = PanelEntry::query()
             ->with('market')
+            ->whereHas('market', fn ($q) => $q->where('session_type', 'night'))
             ->orderByDesc('updated_at')
             ->take(12)
             ->get();
 
-        $starlines = StarlineEntry::query()->orderBy('board_name')->orderBy('sort_order')->get();
         $guessings = FreeGuessing::query()->orderBy('sort_order')->get();
-        $tips = TipTrick::query()->with('market')->orderByDesc('tip_date')->orderByDesc('id')->take(8)->get();
-        $fixBoards = WeeklyFixRow::query()->orderBy('board_title')->orderBy('sort_order')->get()->groupBy('board_title');
+        $tips = TipTrick::query()
+            ->with('market')
+            ->whereHas('market', fn ($q) => $q->where('session_type', 'night'))
+            ->orderByDesc('tip_date')
+            ->orderByDesc('id')
+            ->take(8)
+            ->get();
 
         return view('admin.dashboard', compact(
             'settings',
             'markets',
             'stats',
             'recentEntries',
-            'starlines',
             'guessings',
-            'tips',
-            'fixBoards'
+            'tips'
         ));
     }
 
@@ -87,11 +89,17 @@ class DashboardController extends Controller
         return back()->with('success', 'Live Refresh interval, auto-sync toggle, schedule & lucky numbers updated across the website!');
     }
 
-    public function forceSyncNow(): RedirectResponse
+    public function forceSyncNow(MainBazarSyncService $syncService): RedirectResponse
     {
         Market::query()->where('is_active', true)->update(['last_result_at' => now()]);
+        $mainSynced = $syncService->sync(false);
 
-        return back()->with('success', 'All active market timestamps & live API feeds synced to '.now()->format('d M Y, h:i:s A').'!');
+        $msg = 'All active market timestamps & live API feeds synced to '.now()->format('d M Y, h:i:s A').'!';
+        if ($mainSynced) {
+            $msg .= ' Main Bazar live result & chart updated from kalyanchart.co.in.';
+        }
+
+        return back()->with('success', $msg);
     }
 
     public function publishResult(Request $request, MatkaResultService $service): RedirectResponse
@@ -127,7 +135,7 @@ class DashboardController extends Controller
 
         $freshMarket = $market->fresh();
         if (! $isHoliday && $freshMarket->jodi) {
-            $sessionTag = strtoupper($freshMarket->session_type ?? 'DAY');
+            $sessionTag = strtoupper($freshMarket->session_type ?? 'NIGHT');
             $passLine = "{$freshMarket->name} ({$sessionTag}) => {$freshMarket->formatted_result} Pass!";
             $existingPass = SiteSetting::getValue('aaj_kya_pass', '');
             $lines = array_values(array_filter(explode("\n", (string) $existingPass), fn ($l) => ! str_starts_with(trim($l), $freshMarket->name)));
@@ -141,7 +149,7 @@ class DashboardController extends Controller
     public function markets(): View
     {
         $settings = SiteSetting::allAsMap();
-        $markets = Market::query()->orderBy('sort_order')->orderBy('id')->get();
+        $markets = Market::query()->where('session_type', 'night')->orderBy('sort_order')->orderBy('id')->get();
 
         return view('admin.markets', compact('settings', 'markets'));
     }
@@ -151,7 +159,7 @@ class DashboardController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:100'],
             'slug' => ['nullable', 'string', 'max:120', 'unique:markets,slug'],
-            'session_type' => ['required', 'in:morning,day,night'],
+            'session_type' => ['required', 'in:night'],
             'days_per_week' => ['required', 'integer', 'min:5', 'max:7'],
             'open_time' => ['required', 'string', 'max:32'],
             'close_time' => ['required', 'string', 'max:32'],
@@ -183,7 +191,7 @@ class DashboardController extends Controller
     {
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:100'],
-            'session_type' => ['required', 'in:morning,day,night'],
+            'session_type' => ['required', 'in:night'],
             'open_time' => ['required', 'string', 'max:32'],
             'close_time' => ['required', 'string', 'max:32'],
             'days_per_week' => ['required', 'integer', 'min:5', 'max:7'],
@@ -227,7 +235,7 @@ class DashboardController extends Controller
     public function panelEditor(Request $request): View
     {
         $settings = SiteSetting::allAsMap();
-        $markets = Market::query()->orderBy('sort_order')->get();
+        $markets = Market::query()->where('session_type', 'night')->orderBy('sort_order')->get();
         $selectedSlug = $request->query('market', 'west-bengal-bazar');
         $market = $markets->firstWhere('slug', $selectedSlug) ?? $markets->first();
 
@@ -325,8 +333,8 @@ class DashboardController extends Controller
     public function tips(): View
     {
         $settings = SiteSetting::allAsMap();
-        $markets = Market::query()->orderBy('sort_order')->get();
-        $tips = TipTrick::query()->with('market')->orderByDesc('tip_date')->orderByDesc('id')->paginate(12);
+        $markets = Market::query()->where('session_type', 'night')->orderBy('sort_order')->get();
+        $tips = TipTrick::query()->with('market')->whereHas('market', fn ($q) => $q->where('session_type', 'night'))->orderByDesc('tip_date')->orderByDesc('id')->paginate(12);
 
         return view('admin.tips', compact('settings', 'markets', 'tips'));
     }
@@ -426,7 +434,7 @@ class DashboardController extends Controller
     public function settings(): View
     {
         $settings = SiteSetting::allAsMap();
-        $markets = Market::query()->orderBy('sort_order')->get();
+        $markets = Market::query()->where('session_type', 'night')->orderBy('sort_order')->get();
         $users = User::query()->orderBy('id')->get();
 
         return view('admin.settings', compact('settings', 'markets', 'users'));
@@ -608,9 +616,7 @@ class DashboardController extends Controller
     public function resultWidgets(): View
     {
         $settings = SiteSetting::allAsMap();
-        $starlines = StarlineEntry::query()->orderBy('board_name')->orderBy('sort_order')->get();
         $guessings = FreeGuessing::query()->orderBy('sort_order')->get();
-        $fixBoards = WeeklyFixRow::query()->orderBy('board_title')->orderBy('sort_order')->get()->groupBy('board_title');
         $quadrants = json_decode($settings['golden_ank_quadrants'] ?? '[]', true);
         if (! is_array($quadrants) || count($quadrants) !== 4) {
             $quadrants = [
@@ -621,7 +627,7 @@ class DashboardController extends Controller
             ];
         }
 
-        return view('admin.result-widgets', compact('settings', 'starlines', 'guessings', 'fixBoards', 'quadrants'));
+        return view('admin.result-widgets', compact('settings', 'guessings', 'quadrants'));
     }
 
     public function updateGoldenAnk(Request $request): RedirectResponse
@@ -658,66 +664,6 @@ class DashboardController extends Controller
         }
 
         return back()->with('success', 'Golden Ank 2×2 quadrants & Final Ank updated.');
-    }
-
-    public function storeFixRow(Request $request): RedirectResponse
-    {
-        $validated = $request->validate([
-            'board_title' => ['required', 'string', 'max:120'],
-            'day_label' => ['required', 'string', 'max:60'],
-            'ank' => ['required', 'array', 'size:4'],
-            'pana' => ['required', 'array', 'size:4'],
-            'jodi' => ['required', 'array', 'size:4'],
-            'sort_order' => ['nullable', 'integer', 'min:0'],
-        ]);
-
-        $pairs = [];
-        for ($i = 0; $i < 4; $i++) {
-            $pairs[] = [
-                'ank' => $validated['ank'][$i],
-                'pana' => $validated['pana'][$i],
-                'jodi' => $validated['jodi'][$i],
-            ];
-        }
-
-        WeeklyFixRow::query()->create([
-            'board_title' => strtoupper($validated['board_title']),
-            'day_label' => $validated['day_label'],
-            'pairs' => $pairs,
-            'sort_order' => $validated['sort_order'] ?? 10,
-        ]);
-
-        return back()->with('success', "Added Weekly Fix row '{$validated['day_label']}'.");
-    }
-
-    public function updateFixRow(Request $request, WeeklyFixRow $fixRow): RedirectResponse
-    {
-        $validated = $request->validate([
-            'ank' => ['required', 'array', 'size:4'],
-            'pana' => ['required', 'array', 'size:4'],
-            'jodi' => ['required', 'array', 'size:4'],
-        ]);
-
-        $pairs = [];
-        for ($i = 0; $i < 4; $i++) {
-            $pairs[] = [
-                'ank' => $validated['ank'][$i],
-                'pana' => $validated['pana'][$i],
-                'jodi' => $validated['jodi'][$i],
-            ];
-        }
-
-        $fixRow->update(['pairs' => $pairs]);
-
-        return back()->with('success', "Updated fix row {$fixRow->day_label} for {$fixRow->board_title}.");
-    }
-
-    public function deleteFixRow(WeeklyFixRow $fixRow): RedirectResponse
-    {
-        $label = $fixRow->day_label;
-        $fixRow->delete();
-
-        return back()->with('success', "Deleted fix row '{$label}'.");
     }
 
     public function blog(): View
@@ -776,51 +722,6 @@ class DashboardController extends Controller
         $post->delete();
 
         return back()->with('success', 'Blog article deleted.');
-    }
-
-    public function storeStarline(Request $request): RedirectResponse
-    {
-        $validated = $request->validate([
-            'board_name' => ['required', 'string', 'max:80'],
-            'slot_time' => ['required', 'string', 'max:32'],
-            'result_value' => ['required', 'string', 'max:32'],
-            'sort_order' => ['nullable', 'integer', 'min:0'],
-        ]);
-
-        StarlineEntry::query()->create([
-            'board_name' => strtoupper($validated['board_name']),
-            'slot_time' => $validated['slot_time'],
-            'result_value' => $validated['result_value'],
-            'sort_order' => $validated['sort_order'] ?? 10,
-        ]);
-
-        return back()->with('success', 'Starline slot added.');
-    }
-
-    public function updateStarline(Request $request, StarlineEntry $starline): RedirectResponse
-    {
-        $validated = $request->validate([
-            'board_name' => ['nullable', 'string', 'max:80'],
-            'slot_time' => ['required', 'string', 'max:32'],
-            'result_value' => ['required', 'string', 'max:32'],
-            'sort_order' => ['required', 'integer', 'min:0'],
-        ]);
-
-        $starline->update([
-            'board_name' => ! empty($validated['board_name']) ? strtoupper($validated['board_name']) : $starline->board_name,
-            'slot_time' => $validated['slot_time'],
-            'result_value' => $validated['result_value'],
-            'sort_order' => $validated['sort_order'],
-        ]);
-
-        return back()->with('success', "Updated {$starline->board_name} ({$starline->slot_time}).");
-    }
-
-    public function deleteStarline(StarlineEntry $starline): RedirectResponse
-    {
-        $starline->delete();
-
-        return back()->with('success', 'Starline slot deleted.');
     }
 
     public function storeGuessing(Request $request): RedirectResponse

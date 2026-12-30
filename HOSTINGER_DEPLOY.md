@@ -24,7 +24,7 @@ php artisan migrate --force
 php artisan db:seed --force
 ```
 
-> **Note:** Even if you skip `key:generate` or `migrate`, `public/index.php` + `AppServiceProvider` will automatically create `.env`, generate a secure `APP_KEY`, create `database/database.sqlite`, and migrate + seed all 16 Day/Night markets on the first visit!
+> **Note:** Even if you skip `key:generate` or `migrate`, `public/index.php` + `AppServiceProvider` will automatically create `.env`, generate a secure `APP_KEY`, create `database/database.sqlite`, and migrate + seed all Night markets on the first visit!
 
 ## 3. Admin Login
 - **URL**: `https://your-domain.com/admin/login`

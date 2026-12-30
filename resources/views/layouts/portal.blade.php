@@ -17,7 +17,7 @@
                 </div>
                 <div class="wb-brand-text">
                     <span class="wb-brand-title">{{ $settings['site_name'] ?? 'West Bengal Bazar' }}</span>
-                    <span class="wb-brand-sub">{{ $settings['site_tagline'] ?? 'Fastest Live Day & Night Market Results & Panel Charts' }}</span>
+                    <span class="wb-brand-sub">{{ $settings['site_tagline'] ?? 'Fastest Live Night Market Results & Panel Charts' }}</span>
                 </div>
             </a>
 
@@ -52,7 +52,7 @@
                 <div class="wb-hero-text">
                     <div class="wb-live-pill">
                         <span class="wb-live-dot"></span>
-                        Day &amp; Night Live Results &bull; {{ now()->format('d M Y') }}
+                        Night Live Results &bull; {{ now()->format('d M Y') }}
                     </div>
                     <h1 class="wb-hero-title">@yield('hero_title', $settings['hero_title'] ?? 'WEST BENGAL BAZAR')</h1>
                     <p class="wb-hero-sub">@yield('hero_subtitle', $settings['hero_subtitle'] ?? 'Official Live Results, West Bengal Bazar Panel Chart & Jodi Records')</p>
@@ -69,7 +69,7 @@
                     <div style="color: #fff;">
                         <div style="font-size: 0.72rem; color: #fde047; font-weight: 800; text-transform: uppercase;">Golden Ank</div>
                         <div style="font-size: 1.25rem; font-weight: 900; letter-spacing: 1px;">{{ $settings['golden_ank'] ?? '6 - 7 - 9 - 0' }}</div>
-                        <div style="font-size: 0.72rem; color: #6ee7b7; font-weight: 700;">Auto-Sync Day &amp; Night</div>
+                        <div style="font-size: 0.72rem; color: #6ee7b7; font-weight: 700;">Auto-Sync Night Only</div>
                     </div>
                 </div>
             </div>
@@ -198,7 +198,7 @@
             const cards = document.querySelectorAll('[data-filterable-market]');
             const term = (searchTerm || '').toLowerCase().trim();
             cards.forEach(card => {
-                const s = card.getAttribute('data-session') || 'day';
+                const s = card.getAttribute('data-session') || 'night';
                 const text = (card.getAttribute('data-search-text') || '').toLowerCase();
                 const sessionOk = (sessionFilter === 'all') || (s === sessionFilter);
                 const textOk = !term || text.includes(term);

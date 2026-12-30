@@ -1,5 +1,10 @@
 <div class="kc-result-box" data-live-card data-market-slug="{{ $market->slug }}">
-    <div class="kc-today-pill">Today's Result</div>
+    <div class="kc-today-pill">
+        Today's Result
+        @if ($market->slug === 'main-bazar')
+            &bull; Live Auto-Sync
+        @endif
+    </div>
     <h3 class="kc-market-title">{{ $market->name }}</h3>
     <div class="kc-result-val" data-live-number>
         {{ $market->formatted_result }}

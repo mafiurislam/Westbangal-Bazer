@@ -13,24 +13,16 @@ Route::get('/search', [PortalController::class, 'search'])->name('search');
 Route::get('/panel-chart-record/{slug}', [PortalController::class, 'panelChart'])->name('panel.record');
 Route::get('/jodi-chart-record/{slug}', [PortalController::class, 'jodiChart'])->name('jodi.record');
 
-// Clean aliases & legacy .php redirects (Main Bazar -> West Bengal Bazar)
+// Clean aliases & legacy .php redirects
 Route::get('/results', fn () => redirect()->route('home'));
-Route::get('/panel-chart/{slug}', fn (string $slug) => redirect()->route('panel.record', ['slug' => $slug === 'main-bazar' ? 'west-bengal-bazar' : $slug]))->name('panel.chart');
-Route::get('/jodi-chart/{slug}', fn (string $slug) => redirect()->route('jodi.record', ['slug' => $slug === 'main-bazar' ? 'west-bengal-bazar' : $slug]))->name('jodi.chart');
+Route::get('/panel-chart/{slug}', fn (string $slug) => redirect()->route('panel.record', ['slug' => $slug]))->name('panel.chart');
+Route::get('/jodi-chart/{slug}', fn (string $slug) => redirect()->route('jodi.record', ['slug' => $slug]))->name('jodi.chart');
 Route::get('/west-bengal-bazar-panel-chart', fn () => redirect()->route('panel.record', ['slug' => 'west-bengal-bazar']));
-Route::get('/main-bazar-panel-chart', fn () => redirect()->route('panel.record', ['slug' => 'west-bengal-bazar']));
-Route::get('/main-bazar-panel-chart.php', fn () => redirect()->route('panel.record', ['slug' => 'west-bengal-bazar']));
-Route::get('/main-bazar-chart.php', fn () => redirect()->route('jodi.record', ['slug' => 'west-bengal-bazar']));
-Route::get('/kalyan-panel-chart.php', fn () => redirect()->route('panel.record', ['slug' => 'kalyan']));
-Route::get('/kalyan-chart.php', fn () => redirect()->route('jodi.record', ['slug' => 'kalyan']));
-Route::get('/sridevi-panel-chart.php', fn () => redirect()->route('panel.record', ['slug' => 'sridevi']));
-Route::get('/sridevi-chart.php', fn () => redirect()->route('jodi.record', ['slug' => 'sridevi']));
+Route::get('/main-bazar-panel-chart', fn () => redirect()->route('panel.record', ['slug' => 'main-bazar']));
+Route::get('/main-bazar-panel-chart.php', fn () => redirect()->route('panel.record', ['slug' => 'main-bazar']));
+Route::get('/main-bazar-chart.php', fn () => redirect()->route('jodi.record', ['slug' => 'main-bazar']));
 Route::get('/sridevi-night-panel-chart.php', fn () => redirect()->route('panel.record', ['slug' => 'sridevi-night']));
 Route::get('/sridevi-night-chart.php', fn () => redirect()->route('jodi.record', ['slug' => 'sridevi-night']));
-Route::get('/milan-day-panel-chart.php', fn () => redirect()->route('panel.record', ['slug' => 'milan-day']));
-Route::get('/milan-day-chart.php', fn () => redirect()->route('jodi.record', ['slug' => 'milan-day']));
-Route::get('/rajdhani-day-panel-chart.php', fn () => redirect()->route('panel.record', ['slug' => 'rajdhani-day']));
-Route::get('/rajdhani-day-chart.php', fn () => redirect()->route('jodi.record', ['slug' => 'rajdhani-day']));
 Route::get('/milan-night-panel-chart.php', fn () => redirect()->route('panel.record', ['slug' => 'milan-night']));
 Route::get('/milan-night-chart.php', fn () => redirect()->route('jodi.record', ['slug' => 'milan-night']));
 Route::get('/rajdhani-night-panel-chart.php', fn () => redirect()->route('panel.record', ['slug' => 'rajdhani-night']));
@@ -41,7 +33,7 @@ Route::get('/kalyan-night-chart.php', fn () => redirect()->route('jodi.record', 
 // Tips & Tricks + Matka Reference Charts (220 Pana, SP, DP, TP, Jodi Family, Final Ank)
 Route::get('/tips-and-tricks/{slug?}', [PortalController::class, 'tipsAndTricks'])->name('tips.index');
 Route::get('/west-bengal-bazar-tipstricks', fn () => redirect()->route('tips.index', ['slug' => 'west-bengal-bazar']));
-Route::get('/main-bazar-tipstricks.php', fn () => redirect()->route('tips.index', ['slug' => 'west-bengal-bazar']));
+Route::get('/main-bazar-tipstricks.php', fn () => redirect()->route('tips.index', ['slug' => 'main-bazar']));
 
 Route::get('/220-pana-chart', [PortalController::class, 'panaChart'])->defaults('type', '220')->name('pana.220');
 Route::get('/220-pana-chart.php', fn () => redirect()->route('pana.220'));
@@ -97,17 +89,11 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
     Route::delete('/tips/{tip}', [DashboardController::class, 'deleteTip'])->name('tips.delete');
 
     Route::get('/result-widgets', [DashboardController::class, 'resultWidgets'])->name('result-widgets');
-    Route::post('/result-widgets/starline', [DashboardController::class, 'storeStarline'])->name('result-widgets.starline.store');
-    Route::put('/result-widgets/starline/{starline}', [DashboardController::class, 'updateStarline'])->name('result-widgets.starline.update');
-    Route::delete('/result-widgets/starline/{starline}', [DashboardController::class, 'deleteStarline'])->name('result-widgets.starline.delete');
     Route::post('/result-widgets/guessing', [DashboardController::class, 'storeGuessing'])->name('result-widgets.guessing.store');
     Route::put('/result-widgets/guessing/{guessing}', [DashboardController::class, 'updateGuessing'])->name('result-widgets.guessing.update');
     Route::delete('/result-widgets/guessing/{guessing}', [DashboardController::class, 'deleteGuessing'])->name('result-widgets.guessing.delete');
     Route::post('/result-widgets/weekly', [DashboardController::class, 'updateWeeklyBlocks'])->name('result-widgets.weekly.update');
     Route::post('/result-widgets/golden-ank', [DashboardController::class, 'updateGoldenAnk'])->name('result-widgets.golden-ank.update');
-    Route::post('/result-widgets/fix', [DashboardController::class, 'storeFixRow'])->name('result-widgets.fix.store');
-    Route::put('/result-widgets/fix/{fixRow}', [DashboardController::class, 'updateFixRow'])->name('result-widgets.fix.update');
-    Route::delete('/result-widgets/fix/{fixRow}', [DashboardController::class, 'deleteFixRow'])->name('result-widgets.fix.delete');
 
     Route::get('/blog', [DashboardController::class, 'blog'])->name('blog');
     Route::post('/blog', [DashboardController::class, 'storeBlog'])->name('blog.store');

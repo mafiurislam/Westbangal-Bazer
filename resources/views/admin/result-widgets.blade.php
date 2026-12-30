@@ -1,7 +1,7 @@
 @extends('layouts.admin')
 
-@section('title', 'Golden Ank, Final Ank, Starline & Fix Tables')
-@section('page_title', 'Golden Ank, Final Ank, Starline, Weekly Fix & Free Guessing (Full CRUD)')
+@section('title', 'Golden Ank, Final Ank & Guessing')
+@section('page_title', 'Golden Ank, Final Ank & Free Guessing (Full CRUD)')
 
 @section('content')
     {{-- Golden Ank 2x2 Quadrants & Final Ank Editor --}}
@@ -73,129 +73,6 @@
                 <button type="submit" class="adm-btn adm-btn-emerald">Save Weekly Charts &amp; Passing Block</button>
             </div>
         </form>
-    </div>
-
-    {{-- Weekly Fix Open-Close Tables Full CRUD --}}
-    <div class="adm-card" style="border:2px solid #0ea5e9;">
-        <h2>➕ Add New Weekly Fix Table Row</h2>
-        <form method="POST" action="{{ route('admin.result-widgets.fix.store') }}" style="display:grid; gap:10px;">
-            @csrf
-            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:10px;">
-                <div>
-                    <label style="font-size:0.78rem; font-weight:700;">Board Title</label>
-                    <input type="text" name="board_title" value="WEST BENGAL BAZAR / পশ্চিমবঙ্গ বাজার" class="adm-input" required>
-                </div>
-                <div>
-                    <label style="font-size:0.78rem; font-weight:700;">Day Label</label>
-                    <input type="text" name="day_label" placeholder="Sat / শনি" class="adm-input" required>
-                </div>
-                <div>
-                    <label style="font-size:0.78rem; font-weight:700;">Sort Order</label>
-                    <input type="number" name="sort_order" value="7" class="adm-input">
-                </div>
-            </div>
-            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:8px;">
-                @for ($p = 0; $p < 4; $p++)
-                    <div style="border:1px solid #cbd5e1; border-radius:8px; padding:6px;">
-                        <small style="font-weight:700;">Pair #{{ $p + 1 }}</small>
-                        <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:4px; margin-top:4px;">
-                            <input type="text" name="ank[]" value="{{ ($p + 1) }}" placeholder="Ank" class="adm-input" style="padding:4px; text-align:center;" required>
-                            <input type="text" name="pana[]" value="137" placeholder="Pana" class="adm-input" style="padding:4px; text-align:center;" required>
-                            <input type="text" name="jodi[]" value="{{ ($p + 1).(($p + 6) % 10) }}" placeholder="Jodi" class="adm-input" style="padding:4px; text-align:center;" required>
-                        </div>
-                    </div>
-                @endfor
-            </div>
-            <div>
-                <button type="submit" class="adm-btn adm-btn-cyan">+ Add Fix Row</button>
-            </div>
-        </form>
-    </div>
-
-    @foreach ($fixBoards as $boardTitle => $rows)
-        <div class="adm-card">
-            <h2>📅 Weekly Fix Table: {{ $boardTitle }}</h2>
-            <div style="display:grid; gap:8px;">
-                @foreach ($rows as $row)
-                    <div style="border:1px solid #cbd5e1; padding:8px; border-radius:10px; display:grid; gap:6px;">
-                        <form method="POST" action="{{ route('admin.result-widgets.fix.update', $row) }}" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(120px, 1fr)); gap:6px; align-items:center;">
-                            @csrf
-                            @method('PUT')
-                            <strong style="font-size:0.82rem; color:#047857;">{{ $row->day_label }}</strong>
-                            @foreach ($row->pairs as $p)
-                                <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:3px;">
-                                    <input type="text" name="ank[]" value="{{ $p['ank'] ?? '' }}" placeholder="Ank" class="adm-input" style="padding:4px; text-align:center;">
-                                    <input type="text" name="pana[]" value="{{ $p['pana'] ?? '' }}" placeholder="Pana" class="adm-input" style="padding:4px; text-align:center;">
-                                    <input type="text" name="jodi[]" value="{{ $p['jodi'] ?? '' }}" placeholder="Jodi" class="adm-input" style="padding:4px; text-align:center;">
-                                </div>
-                            @endforeach
-                            <button type="submit" class="adm-btn adm-btn-emerald adm-btn-sm">Update</button>
-                        </form>
-                        <form method="POST" action="{{ route('admin.result-widgets.fix.delete', $row) }}" style="text-align:right;" onsubmit="return confirm('Delete this fix row?')">
-                            @csrf
-                            @method('DELETE')
-                            <button type="submit" class="adm-btn adm-btn-danger adm-btn-sm">Delete Row</button>
-                        </form>
-                    </div>
-                @endforeach
-            </div>
-        </div>
-    @endforeach
-
-    <div class="adm-card">
-        <h2>⚡ Starline &amp; 36 Bazar Results (Create, Update, Delete)</h2>
-        <form method="POST" action="{{ route('admin.result-widgets.starline.store') }}" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(160px, 1fr)); gap:10px; align-items:end; margin-bottom:16px;">
-            @csrf
-            <div>
-                <label style="font-size:0.78rem; font-weight:700;">Board Name</label>
-                <input type="text" name="board_name" value="WEST BENGAL STARLINE" class="adm-input" required>
-            </div>
-            <div>
-                <label style="font-size:0.78rem; font-weight:700;">Slot Time</label>
-                <input type="text" name="slot_time" placeholder="09:05 PM" class="adm-input" required>
-            </div>
-            <div>
-                <label style="font-size:0.78rem; font-weight:700;">Result Value</label>
-                <input type="text" name="result_value" placeholder="148-3" class="adm-input" required>
-            </div>
-            <div>
-                <label style="font-size:0.78rem; font-weight:700;">Order</label>
-                <input type="number" name="sort_order" value="15" class="adm-input">
-            </div>
-            <div>
-                <button type="submit" class="adm-btn adm-btn-indigo" style="width:100%;">+ Add Slot</button>
-            </div>
-        </form>
-
-        <div style="overflow-x:auto;">
-            <table class="adm-table">
-                <thead>
-                    <tr><th>Board</th><th>Time</th><th>Result</th><th>Order</th><th>Actions</th></tr>
-                </thead>
-                <tbody>
-                    @foreach ($starlines as $s)
-                        <tr>
-                            <form method="POST" action="{{ route('admin.result-widgets.starline.update', $s) }}">
-                                @csrf
-                                @method('PUT')
-                                <td><input type="text" name="board_name" value="{{ $s->board_name }}" class="adm-input"></td>
-                                <td><input type="text" name="slot_time" value="{{ $s->slot_time }}" class="adm-input"></td>
-                                <td><input type="text" name="result_value" value="{{ $s->result_value }}" class="adm-input" style="font-weight:800; color:#9f1239;"></td>
-                                <td style="width:80px;"><input type="number" name="sort_order" value="{{ $s->sort_order }}" class="adm-input"></td>
-                                <td style="white-space:nowrap;">
-                                    <button type="submit" class="adm-btn adm-btn-emerald adm-btn-sm">Save</button>
-                            </form>
-                                    <form method="POST" action="{{ route('admin.result-widgets.starline.delete', $s) }}" style="display:inline;">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button type="submit" class="adm-btn adm-btn-danger adm-btn-sm">Del</button>
-                                    </form>
-                                </td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
-        </div>
     </div>
 
     <div class="adm-card">

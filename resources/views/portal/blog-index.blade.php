@@ -2,7 +2,7 @@
 
 @section('title', 'Blog & Chart Guides | ' . ($settings['site_name'] ?? 'West Bengal Bazar'))
 @section('hero_title', 'WEST BENGAL BAZAR BLOG')
-@section('hero_subtitle', 'Numeric Chart Tutorials, Day & Night Market Schedules, Formula Guides & Updates.')
+@section('hero_subtitle', 'Numeric Chart Tutorials, Night Market Schedules, Formula Guides & Updates.')
 
 @section('content')
     <div class="wb-pink-heading">📰 WEST BENGAL BAZAR GUIDES &amp; BLOG</div>
