@@ -255,5 +255,12 @@ class WestBengalBazarTest extends TestCase
             ->assertSee('Starline &amp; 36 Bazar Outcomes', false)
             ->assertSee('Free Guessing Daily Cards')
             ->assertSee('Weekly Fix Open-Close Tables');
+
+        $this->actingAs($admin)->get('/admin/panel-editor')->assertOk()
+            ->assertSee('wb-pagination')
+            ->assertDontSee('w-5 h-5');
+
+        $this->actingAs($admin)->get('/admin/tips')->assertOk()
+            ->assertDontSee('w-5 h-5');
     }
 }

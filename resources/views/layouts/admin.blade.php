@@ -241,6 +241,63 @@
             margin-bottom: 16px;
             font-weight: 700;
         }
+        svg.w-5, svg.h-5, nav[aria-label="Pagination Navigation"] svg {
+            width: 18px !important;
+            height: 18px !important;
+            max-width: 18px !important;
+            max-height: 18px !important;
+        }
+        .wb-pagination {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-top: 14px;
+            padding: 10px 14px;
+            background: #ffffff;
+            border: 1.5px solid #cbd5e1;
+            border-radius: 12px;
+        }
+        .wb-page-meta {
+            font-size: 0.82rem;
+            color: #475569;
+        }
+        .wb-page-links {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            align-items: center;
+        }
+        .wb-page-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 36px;
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-size: 0.82rem;
+            font-weight: 800;
+            text-decoration: none;
+            background: #f1f5f9;
+            color: #0f172a;
+            border: 1px solid #cbd5e1;
+            transition: all 0.15s ease;
+        }
+        .wb-page-btn:hover:not(.disabled):not(.active) {
+            background: #1e3a8a;
+            color: #ffffff;
+            border-color: #1e3a8a;
+        }
+        .wb-page-btn.active {
+            background: linear-gradient(135deg, #f59e0b, #d97706);
+            color: #0f172a;
+            border-color: #d97706;
+        }
+        .wb-page-btn.disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
         @media (max-width: 900px) {
             .adm-shell { flex-direction: column; }
             .adm-sidebar {
