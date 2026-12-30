@@ -4,10 +4,13 @@
 
 @section('content')
     {{-- Auto-Live Sync Bar --}}
-    <div class="wb-autolive-bar" data-autolive-root>
+    <div class="wb-autolive-bar"
+         data-autolive-root
+         data-autolive-enabled="{{ ($settings['auto_live_enabled'] ?? '1') === '1' ? '1' : '0' }}"
+         data-autolive-interval="{{ max(5, (int) ($settings['auto_live_interval'] ?? 30)) }}">
         <div style="display:flex; align-items:center; gap:8px;">
             <span class="wb-live-dot"></span>
-            <span>Live Result Sync &bull; Server Time: <strong data-autolive-time style="color:#6ee7b7;">{{ now()->format('d M Y, h:i:s A') }}</strong> &bull; Next Check: <strong data-autolive-countdown style="color:#fde047;">30s</strong></span>
+            <span>Live Result Sync &bull; Server Time: <strong data-autolive-time style="color:#6ee7b7;">{{ now()->format('d M Y, h:i:s A') }}</strong> &bull; Next Check: <strong data-autolive-countdown style="color:#fde047;">{{ max(5, (int) ($settings['auto_live_interval'] ?? 30)) }}s</strong></span>
         </div>
         <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
             <button type="button" data-autolive-toggle class="wb-btn wb-btn-green" style="padding:5px 12px; font-size:0.76rem;">● Auto-Live: ON</button>

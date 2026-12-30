@@ -342,10 +342,13 @@ class PortalController extends Controller
 
     public function allLiveResultsJson(): JsonResponse
     {
+        $settings = SiteSetting::allAsMap();
         $markets = Market::query()->where('is_active', true)->orderBy('sort_order')->get();
 
         return response()->json([
             'server_time' => now()->format('d M Y, h:i:s A'),
+            'auto_live_enabled' => ($settings['auto_live_enabled'] ?? '1') === '1',
+            'auto_live_interval' => max(5, (int) ($settings['auto_live_interval'] ?? 30)),
             'markets' => $markets->map(fn (Market $m) => [
                 'slug' => $m->slug,
                 'name' => $m->name,

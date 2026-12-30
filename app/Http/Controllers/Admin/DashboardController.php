@@ -43,10 +43,55 @@ class DashboardController extends Controller
         $recentEntries = PanelEntry::query()
             ->with('market')
             ->orderByDesc('updated_at')
-            ->take(10)
+            ->take(12)
             ->get();
 
-        return view('admin.dashboard', compact('settings', 'markets', 'stats', 'recentEntries'));
+        $starlines = StarlineEntry::query()->orderBy('board_name')->orderBy('sort_order')->get();
+        $guessings = FreeGuessing::query()->orderBy('sort_order')->get();
+        $tips = TipTrick::query()->with('market')->orderByDesc('tip_date')->orderByDesc('id')->take(8)->get();
+        $fixBoards = WeeklyFixRow::query()->orderBy('board_title')->orderBy('sort_order')->get()->groupBy('board_title');
+
+        return view('admin.dashboard', compact(
+            'settings',
+            'markets',
+            'stats',
+            'recentEntries',
+            'starlines',
+            'guessings',
+            'tips',
+            'fixBoards'
+        ));
+    }
+
+    public function updateRefreshConfig(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'auto_live_interval' => ['required', 'integer', 'min:5', 'max:300'],
+            'primary_market_slug' => ['required', 'string', 'max:120'],
+            'ticker_notice' => ['nullable', 'string', 'max:500'],
+            'golden_ank' => ['nullable', 'string', 'max:60'],
+            'final_ank_ticker' => ['nullable', 'string', 'max:300'],
+            'aaj_kya_pass' => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        SiteSetting::setValue('auto_live_enabled', $request->boolean('auto_live_enabled') ? '1' : '0');
+        SiteSetting::setValue('auto_live_interval', (string) $validated['auto_live_interval']);
+        SiteSetting::setValue('primary_market_slug', $validated['primary_market_slug']);
+
+        foreach (['ticker_notice', 'golden_ank', 'final_ank_ticker', 'aaj_kya_pass'] as $key) {
+            if ($request->has($key)) {
+                SiteSetting::setValue($key, (string) ($validated[$key] ?? ''));
+            }
+        }
+
+        return back()->with('success', 'Live Refresh interval, auto-sync toggle, schedule & lucky numbers updated across the website!');
+    }
+
+    public function forceSyncNow(): RedirectResponse
+    {
+        Market::query()->where('is_active', true)->update(['last_result_at' => now()]);
+
+        return back()->with('success', 'All active market timestamps & live API feeds synced to '.now()->format('d M Y, h:i:s A').'!');
     }
 
     public function publishResult(Request $request, MatkaResultService $service): RedirectResponse

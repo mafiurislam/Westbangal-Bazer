@@ -77,6 +77,8 @@ Route::post('/admin/logout', [AuthController::class, 'logout'])->name('admin.log
 Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
     Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
     Route::post('/publish-result', [DashboardController::class, 'publishResult'])->name('publish-result');
+    Route::post('/refresh-config', [DashboardController::class, 'updateRefreshConfig'])->name('refresh-config.update');
+    Route::post('/force-sync-now', [DashboardController::class, 'forceSyncNow'])->name('force-sync-now');
 
     Route::get('/markets', [DashboardController::class, 'markets'])->name('markets');
     Route::post('/markets', [DashboardController::class, 'storeMarket'])->name('markets.store');

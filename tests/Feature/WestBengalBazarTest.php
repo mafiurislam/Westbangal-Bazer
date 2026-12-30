@@ -121,7 +121,7 @@ class WestBengalBazarTest extends TestCase
             'password' => 'admin123',
         ])->assertRedirect('/admin');
 
-        $this->get('/admin')->assertOk()->assertSee('Dashboard Overview');
+        $this->get('/admin')->assertOk()->assertSee('All-in-One Website &amp; Results Management Dashboard', false);
 
         $this->actingAs($admin)->post('/admin/publish-result', [
             'market_id' => $nightMarket->id,
@@ -227,5 +227,33 @@ class WestBengalBazarTest extends TestCase
         $this->assertSame('staff02', $staff->fresh()->username);
         $this->actingAs($admin)->delete('/admin/users/'.$staff->id)->assertRedirect();
         $this->assertNull(User::query()->find($staff->id));
+
+        // Live Refresh Engine, Schedule & Unified Dashboard Verification
+        $this->actingAs($admin)->post('/admin/refresh-config', [
+            'auto_live_enabled' => '1',
+            'auto_live_interval' => 15,
+            'primary_market_slug' => 'west-bengal-bazar',
+            'golden_ank' => '2 - 5 - 7 - 9',
+            'final_ank_ticker' => 'WEST BENGAL BAZAR - 9',
+            'ticker_notice' => 'LIVE SYNC TEST',
+            'aaj_kya_pass' => 'WEST BENGAL BAZAR => 145-05-258 Pass!',
+        ])->assertRedirect();
+
+        $this->actingAs($admin)->post('/admin/force-sync-now')->assertRedirect();
+
+        $this->get('/api/live-results')->assertOk()
+            ->assertJsonPath('auto_live_enabled', true)
+            ->assertJsonPath('auto_live_interval', 15);
+
+        $this->get('/')->assertOk()
+            ->assertSee('data-autolive-interval="15"', false)
+            ->assertSee('2 - 5 - 7 - 9');
+
+        $this->actingAs($admin)->get('/admin')->assertOk()
+            ->assertSee('Live Refresh Engine')
+            ->assertSee('All Markets Live Results')
+            ->assertSee('Starline &amp; 36 Bazar Outcomes', false)
+            ->assertSee('Free Guessing Daily Cards')
+            ->assertSee('Weekly Fix Open-Close Tables');
     }
 }

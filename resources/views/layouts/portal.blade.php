@@ -212,8 +212,17 @@
             const toggleBtn = bar.querySelector('[data-autolive-toggle]');
             const countdownEl = bar.querySelector('[data-autolive-countdown]');
             const timeStampEl = bar.querySelector('[data-autolive-time]');
-            let enabled = true;
-            let sec = 30;
+            const configuredInterval = Math.max(5, parseInt(bar.getAttribute('data-autolive-interval') || '30', 10));
+            let enabled = (bar.getAttribute('data-autolive-enabled') || '1') === '1';
+            let sec = configuredInterval;
+
+            function renderToggle() {
+                if (!toggleBtn) return;
+                toggleBtn.textContent = enabled ? '● Auto-Live: ON' : '○ Auto-Live: OFF';
+                toggleBtn.style.background = enabled ? '#059669' : '#475569';
+            }
+            renderToggle();
+            if (countdownEl) countdownEl.textContent = enabled ? (sec + 's') : 'Paused';
 
             function syncAll() {
                 fetch('/api/live-results?_t=' + Date.now(), {
@@ -229,10 +238,18 @@
                         const slug = el.getAttribute('data-market-slug');
                         if (map[slug]) {
                             const num = el.querySelector('[data-live-number]');
+                            const upd = el.querySelector('[data-live-updated]');
+                            const ank = el.querySelector('[data-live-ank]');
                             if (num && num.textContent.trim() !== map[slug].formatted_result) {
                                 num.textContent = map[slug].formatted_result;
                                 num.style.transform = 'scale(1.1)';
                                 setTimeout(() => num.style.transform = 'scale(1)', 300);
+                            }
+                            if (upd && map[slug].updated_at) {
+                                upd.textContent = 'Updated: ' + map[slug].updated_at;
+                            }
+                            if (ank && map[slug].final_ank !== undefined && map[slug].final_ank !== null) {
+                                ank.textContent = 'Final Ank: ' + map[slug].final_ank;
                             }
                         }
                     });
@@ -243,8 +260,8 @@
             if (toggleBtn) {
                 toggleBtn.addEventListener('click', () => {
                     enabled = !enabled;
-                    toggleBtn.textContent = enabled ? '● Auto-Live: ON' : '○ Auto-Live: OFF';
-                    toggleBtn.style.background = enabled ? '#059669' : '#475569';
+                    renderToggle();
+                    if (countdownEl) countdownEl.textContent = enabled ? (sec + 's') : 'Paused';
                 });
             }
 
@@ -252,7 +269,7 @@
                 if (!enabled) return;
                 sec--;
                 if (sec <= 0) {
-                    sec = 30;
+                    sec = configuredInterval;
                     syncAll();
                 }
                 if (countdownEl) countdownEl.textContent = sec + 's';
