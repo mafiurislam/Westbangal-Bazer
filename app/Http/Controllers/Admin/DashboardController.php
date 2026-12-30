@@ -13,12 +13,15 @@ use App\Models\PanelWeek;
 use App\Models\SiteSetting;
 use App\Models\StarlineEntry;
 use App\Models\TipTrick;
+use App\Models\User;
 use App\Models\WeeklyFixRow;
 use App\Services\MatkaResultService;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
@@ -260,6 +263,13 @@ class DashboardController extends Controller
         return back()->with('success', 'Panel cell updated.');
     }
 
+    public function deleteEntry(PanelEntry $entry): RedirectResponse
+    {
+        $entry->delete();
+
+        return back()->with('success', 'Panel day entry deleted.');
+    }
+
     public function deleteWeek(PanelWeek $week): RedirectResponse
     {
         $week->delete();
@@ -372,8 +382,9 @@ class DashboardController extends Controller
     {
         $settings = SiteSetting::allAsMap();
         $markets = Market::query()->orderBy('sort_order')->get();
+        $users = User::query()->orderBy('id')->get();
 
-        return view('admin.settings', compact('settings', 'markets'));
+        return view('admin.settings', compact('settings', 'markets', 'users'));
     }
 
     public function updateSettings(Request $request): RedirectResponse
@@ -417,7 +428,71 @@ class DashboardController extends Controller
             SiteSetting::setValue('banner_path', '/images/'.$filename);
         }
 
+        if ($request->hasFile('badge_file')) {
+            $request->validate(['badge_file' => ['image', 'max:2048']]);
+            $file = $request->file('badge_file');
+            $filename = 'badge-'.time().'.'.$file->getClientOriginalExtension();
+            $file->move(public_path('images'), $filename);
+            SiteSetting::setValue('badge_path', '/images/'.$filename);
+        }
+
         return back()->with('success', 'Site settings, branding & banners updated.');
+    }
+
+    public function storeUser(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+            'username' => ['required', 'string', 'max:60', 'unique:users,username'],
+            'email' => ['required', 'email', 'max:160', 'unique:users,email'],
+            'password' => ['required', 'string', 'min:4', 'max:100'],
+        ]);
+
+        User::query()->create([
+            'name' => $validated['name'],
+            'username' => trim($validated['username']),
+            'email' => trim($validated['email']),
+            'password' => Hash::make($validated['password']),
+            'email_verified_at' => now(),
+        ]);
+
+        return back()->with('success', "Admin user '{$validated['username']}' created.");
+    }
+
+    public function updateUser(Request $request, User $user): RedirectResponse
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+            'username' => ['required', 'string', 'max:60', Rule::unique('users', 'username')->ignore($user->id)],
+            'email' => ['required', 'email', 'max:160', Rule::unique('users', 'email')->ignore($user->id)],
+            'password' => ['nullable', 'string', 'min:4', 'max:100'],
+        ]);
+
+        $payload = [
+            'name' => $validated['name'],
+            'username' => trim($validated['username']),
+            'email' => trim($validated['email']),
+        ];
+
+        if (! empty($validated['password'])) {
+            $payload['password'] = Hash::make($validated['password']);
+        }
+
+        $user->update($payload);
+
+        return back()->with('success', "Admin user '{$user->username}' updated.");
+    }
+
+    public function deleteUser(User $user): RedirectResponse
+    {
+        if ($user->id === auth()->id()) {
+            return back()->withErrors(['user' => 'You cannot delete the currently signed-in admin account.']);
+        }
+
+        $username = $user->username;
+        $user->delete();
+
+        return back()->with('success', "Admin user '{$username}' deleted.");
     }
 
     public function pages(): View
@@ -427,6 +502,28 @@ class DashboardController extends Controller
         $messages = ContactMessage::query()->orderByDesc('created_at')->get();
 
         return view('admin.pages', compact('settings', 'pages', 'messages'));
+    }
+
+    public function storePage(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'title' => ['required', 'string', 'max:160'],
+            'slug' => ['nullable', 'string', 'max:160', 'unique:pages,slug'],
+            'content' => ['required', 'string'],
+        ]);
+
+        $slug = ! empty($validated['slug']) ? Str::slug($validated['slug']) : Str::slug($validated['title']);
+        if (Page::query()->where('slug', $slug)->exists()) {
+            $slug .= '-'.substr((string) time(), -4);
+        }
+
+        Page::query()->create([
+            'title' => $validated['title'],
+            'slug' => $slug,
+            'content' => $validated['content'],
+        ]);
+
+        return back()->with('success', "Page '{$validated['title']}' created.");
     }
 
     public function updatePage(Request $request, Page $page): RedirectResponse
@@ -439,6 +536,14 @@ class DashboardController extends Controller
         $page->update($validated);
 
         return back()->with('success', "Page '{$page->title}' updated.");
+    }
+
+    public function deletePage(Page $page): RedirectResponse
+    {
+        $title = $page->title;
+        $page->delete();
+
+        return back()->with('success', "Page '{$title}' deleted.");
     }
 
     public function markMessageRead(ContactMessage $message): RedirectResponse
@@ -510,6 +615,36 @@ class DashboardController extends Controller
         return back()->with('success', 'Golden Ank 2×2 quadrants & Final Ank updated.');
     }
 
+    public function storeFixRow(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'board_title' => ['required', 'string', 'max:120'],
+            'day_label' => ['required', 'string', 'max:60'],
+            'ank' => ['required', 'array', 'size:4'],
+            'pana' => ['required', 'array', 'size:4'],
+            'jodi' => ['required', 'array', 'size:4'],
+            'sort_order' => ['nullable', 'integer', 'min:0'],
+        ]);
+
+        $pairs = [];
+        for ($i = 0; $i < 4; $i++) {
+            $pairs[] = [
+                'ank' => $validated['ank'][$i],
+                'pana' => $validated['pana'][$i],
+                'jodi' => $validated['jodi'][$i],
+            ];
+        }
+
+        WeeklyFixRow::query()->create([
+            'board_title' => strtoupper($validated['board_title']),
+            'day_label' => $validated['day_label'],
+            'pairs' => $pairs,
+            'sort_order' => $validated['sort_order'] ?? 10,
+        ]);
+
+        return back()->with('success', "Added Weekly Fix row '{$validated['day_label']}'.");
+    }
+
     public function updateFixRow(Request $request, WeeklyFixRow $fixRow): RedirectResponse
     {
         $validated = $request->validate([
@@ -530,6 +665,14 @@ class DashboardController extends Controller
         $fixRow->update(['pairs' => $pairs]);
 
         return back()->with('success', "Updated fix row {$fixRow->day_label} for {$fixRow->board_title}.");
+    }
+
+    public function deleteFixRow(WeeklyFixRow $fixRow): RedirectResponse
+    {
+        $label = $fixRow->day_label;
+        $fixRow->delete();
+
+        return back()->with('success', "Deleted fix row '{$label}'.");
     }
 
     public function blog(): View
@@ -612,12 +755,18 @@ class DashboardController extends Controller
     public function updateStarline(Request $request, StarlineEntry $starline): RedirectResponse
     {
         $validated = $request->validate([
+            'board_name' => ['nullable', 'string', 'max:80'],
             'slot_time' => ['required', 'string', 'max:32'],
             'result_value' => ['required', 'string', 'max:32'],
             'sort_order' => ['required', 'integer', 'min:0'],
         ]);
 
-        $starline->update($validated);
+        $starline->update([
+            'board_name' => ! empty($validated['board_name']) ? strtoupper($validated['board_name']) : $starline->board_name,
+            'slot_time' => $validated['slot_time'],
+            'result_value' => $validated['result_value'],
+            'sort_order' => $validated['sort_order'],
+        ]);
 
         return back()->with('success', "Updated {$starline->board_name} ({$starline->slot_time}).");
     }

@@ -1,7 +1,7 @@
 @extends('layouts.admin')
 
-@section('title', 'Dashboard & Day/Night Result Publisher')
-@section('page_title', 'Dashboard Overview & Live Result Publisher')
+@section('title', 'Dashboard & Full Website CRUD')
+@section('page_title', 'Dashboard Overview & Full Website CRUD Control Center')
 
 @section('content')
     <div class="adm-grid-stats">
@@ -33,10 +33,24 @@
         </div>
     </div>
 
+    {{-- Complete Feature CRUD Hub --}}
+    <div class="adm-card" style="border:2px solid #6366f1; background:linear-gradient(180deg, #eef2ff 0%, #ffffff 100%);">
+        <h2>🎛 All Website Features CRUD Manager (Create • Edit • Update • Delete)</h2>
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(195px, 1fr)); gap:10px;">
+            <a href="{{ route('admin.markets') }}" class="adm-btn adm-btn-primary" style="justify-content:flex-start; padding:12px;">🏛 Markets CRUD (Add/Edit/Del)</a>
+            <a href="{{ route('admin.panel-editor') }}" class="adm-btn adm-btn-emerald" style="justify-content:flex-start; padding:12px;">📅 Panel &amp; Jodi Cells CRUD</a>
+            <a href="{{ route('admin.tips') }}" class="adm-btn adm-btn-magenta" style="justify-content:flex-start; padding:12px;">🎯 1st/Running Turn &amp; Super Jodi</a>
+            <a href="{{ route('admin.result-widgets') }}" class="adm-btn adm-btn-indigo" style="justify-content:flex-start; padding:12px;">⭐ Golden Ank, Starline &amp; Fix</a>
+            <a href="{{ route('admin.blog') }}" class="adm-btn adm-btn-gold" style="justify-content:flex-start; padding:12px;">📰 Blog Articles CRUD</a>
+            <a href="{{ route('admin.pages') }}" class="adm-btn adm-btn-cyan" style="justify-content:flex-start; padding:12px;">📄 Static Pages &amp; Messages</a>
+            <a href="{{ route('admin.settings') }}" class="adm-btn adm-btn-primary" style="background:linear-gradient(135deg,#0f172a,#334155); justify-content:flex-start; padding:12px;">🎨 Logo, Banner, SEO &amp; Users</a>
+        </div>
+    </div>
+
     {{-- Day & Night Live Result Publisher --}}
     <div class="adm-card" style="border:2px solid #f59e0b; background:linear-gradient(180deg, #fffbeb 0%, #ffffff 100%);">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
-            <h2 style="margin:0;">⚡ Publish Live Result (Syncs Home, Today's Result, Panel, Jodi &amp; API)</h2>
+            <h2 style="margin:0;">⚡ Publish Live Result (Create / Update Today's Result, Panel, Jodi &amp; API)</h2>
             <div style="display:flex; gap:6px; flex-wrap:wrap;">
                 <button type="button" class="adm-btn adm-btn-primary adm-btn-sm" onclick="filterPublishMarkets('all')">All</button>
                 <button type="button" class="adm-btn adm-btn-gold adm-btn-sm" onclick="filterPublishMarkets('day')">☀️ Day / Morning</button>
@@ -109,12 +123,74 @@
         </div>
     </div>
 
+    {{-- Recent Published Results Direct CRUD (Edit, Update & Delete right on Dashboard) --}}
+    <div class="adm-card" style="border:2px solid #10b981;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
+            <h2 style="margin:0;">📝 Recent Chart Results — Quick Edit, Update &amp; Delete</h2>
+            <a href="{{ route('admin.panel-editor') }}" class="adm-btn adm-btn-emerald adm-btn-sm">Full Panel Cell Editor →</a>
+        </div>
+        <div style="overflow-x:auto;">
+            <table class="adm-table">
+                <thead>
+                    <tr>
+                        <th>Market &amp; Date</th>
+                        <th>Open</th>
+                        <th>Jodi</th>
+                        <th>Close</th>
+                        <th>Color</th>
+                        <th>Flags</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse ($recentEntries as $entry)
+                        <tr>
+                            <form method="POST" action="{{ route('admin.panel-editor.entry.update') }}">
+                                @csrf
+                                <input type="hidden" name="panel_week_id" value="{{ $entry->panel_week_id }}">
+                                <input type="hidden" name="day_index" value="{{ $entry->day_index }}">
+                                <td>
+                                    <strong>{{ $entry->market?->name ?? 'Market' }}</strong><br>
+                                    <small style="color:#64748b;">{{ optional($entry->entry_date)->format('d M Y') }}</small>
+                                </td>
+                                <td style="width:85px;"><input type="text" name="open_patti" value="{{ $entry->open_patti }}" class="adm-input" style="padding:6px; text-align:center;"></td>
+                                <td style="width:70px;"><input type="text" name="jodi" value="{{ $entry->jodi }}" class="adm-input" style="padding:6px; text-align:center; font-weight:800;"></td>
+                                <td style="width:85px;"><input type="text" name="close_patti" value="{{ $entry->close_patti }}" class="adm-input" style="padding:6px; text-align:center;"></td>
+                                <td style="width:105px;">
+                                    <select name="color_mode" class="adm-select" style="padding:6px;">
+                                        @foreach (['auto' => 'Auto', 'red' => 'Red', 'black' => 'Black', 'green' => 'Green'] as $cv => $cl)
+                                            <option value="{{ $cv }}" {{ $entry->color_mode === $cv ? 'selected' : '' }}>{{ $cl }}</option>
+                                        @endforeach
+                                    </select>
+                                </td>
+                                <td style="font-size:0.74rem; white-space:nowrap;">
+                                    <label style="display:block;"><input type="checkbox" name="is_holiday" value="1" {{ $entry->is_holiday ? 'checked' : '' }}> Holiday</label>
+                                    <label style="display:block;"><input type="checkbox" name="is_live" value="1" {{ $entry->is_live ? 'checked' : '' }}> Live</label>
+                                </td>
+                                <td style="white-space:nowrap;">
+                                    <button type="submit" class="adm-btn adm-btn-emerald adm-btn-sm">Update</button>
+                            </form>
+                                    <form method="POST" action="{{ route('admin.panel-editor.entry.delete', $entry) }}" style="display:inline;" onsubmit="return confirm('Delete this day entry?')">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="adm-btn adm-btn-danger adm-btn-sm">Delete</button>
+                                    </form>
+                                </td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="7" style="color:#64748b;">No recent entries yet.</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </div>
+
     {{-- Live Market Status Board --}}
     <div class="adm-card">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:8px;">
-            <h2 style="margin:0;">All Day &amp; Night Markets Live Board</h2>
+            <h2 style="margin:0;">🏛 All Day &amp; Night Markets Live Board (Quick Actions)</h2>
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                <a href="{{ route('admin.markets') }}" class="adm-btn adm-btn-primary adm-btn-sm">🏛 Manage Markets</a>
+                <a href="{{ route('admin.markets') }}" class="adm-btn adm-btn-primary adm-btn-sm">+ Create / Edit Markets</a>
                 <a href="{{ route('admin.tips') }}" class="adm-btn adm-btn-magenta adm-btn-sm">🎯 Tips &amp; Super Jodi</a>
                 <a href="{{ route('home') }}" target="_blank" class="adm-btn adm-btn-gold adm-btn-sm">🌐 View Live Portal ↗</a>
             </div>
@@ -129,7 +205,7 @@
                         <th>Timings</th>
                         <th>Current Result</th>
                         <th>Status</th>
-                        <th>Quick Actions</th>
+                        <th>Quick CRUD &amp; View</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -149,6 +225,7 @@
                                 <a href="{{ route('panel.record', $m->slug) }}" target="_blank" class="adm-btn adm-btn-primary adm-btn-sm">Panel</a>
                                 <a href="{{ route('jodi.record', $m->slug) }}" target="_blank" class="adm-btn adm-btn-emerald adm-btn-sm">Jodi</a>
                                 <a href="{{ route('admin.panel-editor', ['market' => $m->slug]) }}" class="adm-btn adm-btn-gold adm-btn-sm">Edit Cells</a>
+                                <a href="{{ route('admin.markets') }}" class="adm-btn adm-btn-cyan adm-btn-sm">Edit Market</a>
                             </td>
                         </tr>
                     @endforeach

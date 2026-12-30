@@ -4,8 +4,11 @@ namespace Tests\Feature;
 
 use App\Models\BlogPost;
 use App\Models\Market;
+use App\Models\Page;
+use App\Models\PanelEntry;
 use App\Models\TipTrick;
 use App\Models\User;
+use App\Models\WeeklyFixRow;
 use App\Services\MatkaResultService;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -176,7 +179,53 @@ class WestBengalBazarTest extends TestCase
 
         $this->actingAs($admin)->get('/admin/blog')->assertOk()->assertSee('Published Articles');
         $this->actingAs($admin)->get('/admin/markets')->assertOk()->assertSee('WEST BENGAL BAZAR');
-        $this->actingAs($admin)->get('/admin/settings')->assertOk()->assertSee('Customize Website Identity');
+        $this->actingAs($admin)->get('/admin/settings')->assertOk()->assertSee('Customize Website Identity')->assertSee('Admin Users Manager');
         $this->actingAs($admin)->get('/admin/pages')->assertOk()->assertSee('Editable Info Pages');
+
+        // Panel entry delete CRUD
+        $entry = PanelEntry::query()->firstOrFail();
+        $this->actingAs($admin)->delete('/admin/panel-editor/entry/'.$entry->id)->assertRedirect();
+        $this->assertNull(PanelEntry::query()->find($entry->id));
+
+        // Weekly Fix create + delete CRUD
+        $this->actingAs($admin)->post('/admin/result-widgets/fix', [
+            'board_title' => 'TEST BOARD',
+            'day_label' => 'Sun / রবি',
+            'ank' => ['1', '2', '3', '4'],
+            'pana' => ['137', '240', '189', '359'],
+            'jodi' => ['16', '27', '38', '49'],
+        ])->assertRedirect();
+        $fixRow = WeeklyFixRow::query()->where('board_title', 'TEST BOARD')->firstOrFail();
+        $this->actingAs($admin)->delete('/admin/result-widgets/fix/'.$fixRow->id)->assertRedirect();
+        $this->assertNull(WeeklyFixRow::query()->find($fixRow->id));
+
+        // Static Page create + delete CRUD
+        $this->actingAs($admin)->post('/admin/pages', [
+            'title' => 'Rules Guide',
+            'slug' => 'rules-guide',
+            'content' => 'Market chart rules content.',
+        ])->assertRedirect();
+        $createdPage = Page::query()->where('slug', 'rules-guide')->firstOrFail();
+        $this->get('/page/rules-guide')->assertOk()->assertSee('Rules Guide');
+        $this->actingAs($admin)->delete('/admin/pages/'.$createdPage->id)->assertRedirect();
+        $this->assertNull(Page::query()->find($createdPage->id));
+
+        // Admin User create + update + delete CRUD
+        $this->actingAs($admin)->post('/admin/users', [
+            'name' => 'Staff Moderator',
+            'username' => 'staff01',
+            'email' => 'staff01@westbengalbazar.local',
+            'password' => 'staff123',
+        ])->assertRedirect();
+        $staff = User::query()->where('username', 'staff01')->firstOrFail();
+        $this->actingAs($admin)->put('/admin/users/'.$staff->id, [
+            'name' => 'Staff Updated',
+            'username' => 'staff02',
+            'email' => 'staff01@westbengalbazar.local',
+            'password' => '',
+        ])->assertRedirect();
+        $this->assertSame('staff02', $staff->fresh()->username);
+        $this->actingAs($admin)->delete('/admin/users/'.$staff->id)->assertRedirect();
+        $this->assertNull(User::query()->find($staff->id));
     }
 }

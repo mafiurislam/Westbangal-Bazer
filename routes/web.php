@@ -86,6 +86,7 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
     Route::get('/panel-editor', [DashboardController::class, 'panelEditor'])->name('panel-editor');
     Route::post('/panel-editor/week', [DashboardController::class, 'storeWeek'])->name('panel-editor.week.store');
     Route::post('/panel-editor/entry', [DashboardController::class, 'updateEntry'])->name('panel-editor.entry.update');
+    Route::delete('/panel-editor/entry/{entry}', [DashboardController::class, 'deleteEntry'])->name('panel-editor.entry.delete');
     Route::delete('/panel-editor/week/{week}', [DashboardController::class, 'deleteWeek'])->name('panel-editor.week.delete');
 
     Route::get('/tips', [DashboardController::class, 'tips'])->name('tips');
@@ -102,7 +103,9 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
     Route::delete('/result-widgets/guessing/{guessing}', [DashboardController::class, 'deleteGuessing'])->name('result-widgets.guessing.delete');
     Route::post('/result-widgets/weekly', [DashboardController::class, 'updateWeeklyBlocks'])->name('result-widgets.weekly.update');
     Route::post('/result-widgets/golden-ank', [DashboardController::class, 'updateGoldenAnk'])->name('result-widgets.golden-ank.update');
+    Route::post('/result-widgets/fix', [DashboardController::class, 'storeFixRow'])->name('result-widgets.fix.store');
     Route::put('/result-widgets/fix/{fixRow}', [DashboardController::class, 'updateFixRow'])->name('result-widgets.fix.update');
+    Route::delete('/result-widgets/fix/{fixRow}', [DashboardController::class, 'deleteFixRow'])->name('result-widgets.fix.delete');
 
     Route::get('/blog', [DashboardController::class, 'blog'])->name('blog');
     Route::post('/blog', [DashboardController::class, 'storeBlog'])->name('blog.store');
@@ -111,9 +114,14 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
 
     Route::get('/settings', [DashboardController::class, 'settings'])->name('settings');
     Route::post('/settings', [DashboardController::class, 'updateSettings'])->name('settings.update');
+    Route::post('/users', [DashboardController::class, 'storeUser'])->name('users.store');
+    Route::put('/users/{user}', [DashboardController::class, 'updateUser'])->name('users.update');
+    Route::delete('/users/{user}', [DashboardController::class, 'deleteUser'])->name('users.delete');
 
     Route::get('/pages', [DashboardController::class, 'pages'])->name('pages');
+    Route::post('/pages', [DashboardController::class, 'storePage'])->name('pages.store');
     Route::put('/pages/{page}', [DashboardController::class, 'updatePage'])->name('pages.update');
+    Route::delete('/pages/{page}', [DashboardController::class, 'deletePage'])->name('pages.delete');
     Route::post('/messages/{message}/read', [DashboardController::class, 'markMessageRead'])->name('messages.read');
     Route::delete('/messages/{message}', [DashboardController::class, 'deleteMessage'])->name('messages.delete');
 });
