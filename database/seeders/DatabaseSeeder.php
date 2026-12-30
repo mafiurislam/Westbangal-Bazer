@@ -26,7 +26,7 @@ class DatabaseSeeder extends Seeder
             ['email' => 'admin@westbengalbazar.local'],
             [
                 'name' => 'West Bengal Bazar Admin',
-                'username' => 'admin12345',
+                'username' => 'admin123',
                 'password' => Hash::make('admin123'),
                 'email_verified_at' => now(),
             ]

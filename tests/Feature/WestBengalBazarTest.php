@@ -114,9 +114,11 @@ class WestBengalBazarTest extends TestCase
         $this->get('/admin')->assertRedirect('/admin/login');
 
         $this->post('/admin/login', [
-            'username' => 'admin12345',
+            'username' => 'admin123',
             'password' => 'admin123',
         ])->assertRedirect('/admin');
+
+        $this->get('/admin')->assertOk()->assertSee('Dashboard Overview');
 
         $this->actingAs($admin)->post('/admin/publish-result', [
             'market_id' => $nightMarket->id,

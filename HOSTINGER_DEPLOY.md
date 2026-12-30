@@ -28,5 +28,5 @@ php artisan db:seed --force
 
 ## 3. Admin Login
 - **URL**: `https://your-domain.com/admin/login`
-- **Username**: `admin12345`
+- **Username**: `admin123`
 - **Password**: `admin123` (change this in production or add a new admin user).

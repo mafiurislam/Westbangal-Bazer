@@ -24,12 +24,19 @@ class AuthController extends Controller
 
     public function login(Request $request): RedirectResponse
     {
-        $credentials = $request->validate([
+        $validated = $request->validate([
             'username' => ['required', 'string'],
             'password' => ['required', 'string'],
         ]);
 
-        if (Auth::attempt($credentials, $request->boolean('remember'))) {
+        $username = trim($validated['username']);
+        $password = $validated['password'];
+        $remember = $request->boolean('remember');
+
+        $authenticated = Auth::attempt(['username' => $username, 'password' => $password], $remember)
+            || (str_contains($username, '@') && Auth::attempt(['email' => $username, 'password' => $password], $remember));
+
+        if ($authenticated) {
             $request->session()->regenerate();
 
             return redirect()->intended(route('admin.dashboard'));
