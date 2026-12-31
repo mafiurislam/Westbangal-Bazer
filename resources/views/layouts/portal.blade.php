@@ -149,7 +149,7 @@
                         ankEl.textContent = 'Final Ank: ' + data.final_ank;
                     }
                 });
-                if (slug === 'main-bazar' && changed) {
+                if (slug === 'main-bazar' || slug === 'sridevi' || slug === 'milan-day' || slug === 'rajdhani-day' || slug === 'kalyan' || slug === 'milan-night' || slug === 'rajdhani-night' || slug === 'kalyan-night' || slug === 'sridevi-night') {
                     window.location.reload();
                 }
             })
@@ -241,6 +241,7 @@
                     if (timeStampEl) timeStampEl.textContent = payload.server_time;
                     const map = {};
                     (payload.markets || []).forEach(m => { map[m.slug] = m; });
+                    let anyChange = false;
                     document.querySelectorAll('[data-market-slug]').forEach(el => {
                         const slug = el.getAttribute('data-market-slug');
                         if (map[slug]) {
@@ -248,6 +249,7 @@
                             const upd = el.querySelector('[data-live-updated]');
                             const ank = el.querySelector('[data-live-ank]');
                             if (num && num.textContent.trim() !== map[slug].formatted_result) {
+                                anyChange = true;
                                 num.textContent = map[slug].formatted_result;
                                 num.style.transform = 'scale(1.1)';
                                 setTimeout(() => num.style.transform = 'scale(1)', 300);
@@ -260,6 +262,13 @@
                             }
                         }
                     });
+                    const mbTipEl = document.querySelector('[data-main-bazar-tip]');
+                    if (mbTipEl && payload.main_bazar_tip_sig && mbTipEl.getAttribute('data-tip-sig') !== payload.main_bazar_tip_sig) {
+                        anyChange = true;
+                    }
+                    if (anyChange) {
+                        window.location.reload();
+                    }
                 })
                 .catch(() => {});
             }

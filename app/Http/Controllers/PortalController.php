@@ -22,7 +22,7 @@ class PortalController extends Controller
 {
     public function home(KalyanChartSyncService $syncService): View
     {
-        $syncService->syncNightMarketsIfStale();
+        $syncService->syncNightMarketsIfStale(15);
 
         $settings = SiteSetting::allAsMap();
         $directoryMarkets = $this->directoryMarkets();
@@ -39,26 +39,11 @@ class PortalController extends Controller
             fn (Market $m) => $m->is_featured || in_array($m->live_status, ['live', 'open_only', 'loading'], true)
         )->take(10);
 
-        $latestTip = $primaryMarket
-            ? TipTrick::query()
-                ->where('market_id', $primaryMarket->id)
-                ->where('is_active', true)
-                ->orderByDesc('tip_date')
-                ->orderByDesc('id')
-                ->first()
-            : null;
-
-        $mainBazarTip = $mainBazarMarket
-            ? TipTrick::query()
-                ->where('market_id', $mainBazarMarket->id)
-                ->where('is_active', true)
-                ->orderByDesc('tip_date')
-                ->orderByDesc('id')
-                ->first()
-            : null;
+        $latestTip = $primaryMarket ? $this->latestValidTip($primaryMarket->id) : null;
+        $mainBazarTip = $mainBazarMarket ? $this->latestValidTip($mainBazarMarket->id) : null;
 
         $primaryWeeks = $primaryMarket
-            ? $primaryMarket->panelWeeks()->with('entries')->orderByDesc('week_start')->take(12)->get()->reverse()->values()
+            ? $primaryMarket->panelWeeks()->with('entries')->reorder('week_start', 'desc')->take(12)->get()->reverse()->values()
             : collect();
 
         $mainBazarWeeks = $mainBazarMarket
@@ -104,11 +89,7 @@ class PortalController extends Controller
         }
         $weeks = $weeksQuery->get();
 
-        $latestTip = $market->tipsTricks()
-            ->where('is_active', true)
-            ->orderByDesc('tip_date')
-            ->orderByDesc('id')
-            ->first();
+        $latestTip = $this->latestValidTip($market->id);
 
         $stats = $this->computeChartStats($market);
 
@@ -133,11 +114,7 @@ class PortalController extends Controller
         $allMarkets = $this->directoryMarkets();
 
         $weeks = $market->panelWeeks()->with('entries')->orderBy('week_start')->get();
-        $latestTip = $market->tipsTricks()
-            ->where('is_active', true)
-            ->orderByDesc('tip_date')
-            ->orderByDesc('id')
-            ->first();
+        $latestTip = $this->latestValidTip($market->id);
         $stats = $this->computeChartStats($market);
 
         return view('portal.jodi-chart', compact(
@@ -167,6 +144,7 @@ class PortalController extends Controller
         $tipsQuery = TipTrick::query()
             ->with('market')
             ->where('is_active', true)
+            ->whereDate('tip_date', '<=', now()->addDays(2))
             ->orderByDesc('tip_date')
             ->orderByDesc('id');
 
@@ -354,15 +332,18 @@ class PortalController extends Controller
 
     public function allLiveResultsJson(KalyanChartSyncService $syncService): JsonResponse
     {
-        $syncService->syncNightMarketsIfStale(15);
+        $syncService->syncNightMarketsIfStale(10);
 
         $settings = SiteSetting::allAsMap();
         $markets = $this->directoryMarkets();
+        $mainBazar = $markets->firstWhere('slug', 'main-bazar');
+        $mbTip = $mainBazar ? $this->latestValidTip($mainBazar->id) : null;
 
         return response()->json([
             'server_time' => now()->format('d M Y, h:i:s A'),
             'auto_live_enabled' => ($settings['auto_live_enabled'] ?? '1') === '1',
             'auto_live_interval' => max(5, (int) ($settings['auto_live_interval'] ?? 30)),
+            'main_bazar_tip_sig' => $mbTip ? ($mbTip->tip_date?->toDateString().'|'.$mbTip->super_jodi) : null,
             'markets' => $markets->map(fn (Market $m) => [
                 'slug' => $m->slug,
                 'name' => $m->name,
@@ -409,6 +390,17 @@ class PortalController extends Controller
         ContactMessage::query()->create($validated);
 
         return back()->with('success', 'Thank you! Your message has been received by the West Bengal Bazar team.');
+    }
+
+    private function latestValidTip(int $marketId): ?TipTrick
+    {
+        return TipTrick::query()
+            ->where('market_id', $marketId)
+            ->where('is_active', true)
+            ->whereDate('tip_date', '<=', now()->addDays(2))
+            ->orderByDesc('tip_date')
+            ->orderByDesc('id')
+            ->first();
     }
 
     private function directoryMarkets(): EloquentCollection

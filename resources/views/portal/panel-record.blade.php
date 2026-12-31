@@ -30,33 +30,34 @@
         <h1>{{ $market->name }} PANEL CHART</h1>
     </div>
 
-    <div id="chart-top" class="wb-jump-row">
-        <a href="#chart-bottom" class="kc-red-btn" onclick="document.getElementById('chart-bottom').scrollIntoView({behavior:'smooth', block:'end'}); return false;">⬇ Go to Bottom</a>
-        <a href="{{ route('jodi.record', $market->slug) }}" class="wb-btn wb-btn-green">🔢 Jodi Chart</a>
-        <a href="{{ route('panel.record', $market->slug) }}" class="wb-btn {{ !$yearFilter ? 'wb-btn-gold' : 'wb-jump-btn' }}">All Years ({{ $stats['weeks'] }}w)</a>
-        @foreach ($availableYears as $yr)
-            <a href="{{ route('panel.record', ['slug' => $market->slug, 'year' => $yr]) }}"
-               class="wb-btn {{ $yearFilter === $yr ? 'wb-btn-gold' : 'wb-jump-btn' }}">
-                {{ $yr }}
-            </a>
-        @endforeach
-    </div>
+    <div class="kc-black-stage">
+        <div id="chart-top" class="wb-jump-row">
+            <a href="#chart-bottom" class="kc-red-btn" onclick="document.getElementById('chart-bottom').scrollIntoView({behavior:'smooth', block:'end'}); return false;">Go to Bottom</a>
+            <a href="{{ route('jodi.record', $market->slug) }}" class="wb-btn wb-btn-green">Jodi Chart</a>
+            <a href="{{ route('panel.record', $market->slug) }}" class="wb-btn {{ !$yearFilter ? 'wb-btn-gold' : 'wb-jump-btn' }}">All Years ({{ $stats['weeks'] }}w)</a>
+            @foreach ($availableYears as $yr)
+                <a href="{{ route('panel.record', ['slug' => $market->slug, 'year' => $yr]) }}"
+                   class="wb-btn {{ $yearFilter === $yr ? 'wb-btn-gold' : 'wb-jump-btn' }}">
+                    {{ $yr }}
+                </a>
+            @endforeach
+        </div>
 
-    <div class="wb-legend-bar">
-        <span class="wb-legend-item"><span class="wb-swatch" style="background:#ff0000;"></span> <strong>Red ({{ $stats['red'] }}):</strong> Doubles (00–99), 5-Cut (05,16,27,38,49...), Holiday (**)</span>
-        <span class="wb-legend-item"><span class="wb-swatch" style="background:#000000;"></span> <strong>Black ({{ $stats['black'] }}):</strong> Standard Jodi</span>
-        <span class="wb-legend-item"><span class="wb-swatch" style="background:#10b981;"></span> <strong>Green:</strong> Latest Live Result</span>
-        <span class="wb-legend-item" style="color:#64748b;">Timings: {{ $market->open_time }} - {{ $market->close_time }}</span>
-    </div>
+        <div class="wb-legend-bar" style="color:#e2e8f0; background:#111827; border-color:#334155;">
+            <span class="wb-legend-item"><span class="wb-swatch" style="background:#ff0000;"></span> <strong>Red ({{ $stats['red'] }}):</strong> Doubles, 5-Cut, Holiday (**)</span>
+            <span class="wb-legend-item"><span class="wb-swatch" style="background:#000000; border:1px solid #fff;"></span> <strong>Black ({{ $stats['black'] }}):</strong> Standard Jodi</span>
+            <span class="wb-legend-item" style="color:#cbd5e1;">Timings: {{ $market->open_time }} - {{ $market->close_time }}</span>
+        </div>
 
-    {{-- Full Container Width Panel Chart Table --}}
-    @include('partials.panel-table', ['market' => $market, 'weeks' => $weeks])
+        {{-- Centered Framed White Panel Chart Table --}}
+        @include('partials.panel-table', ['market' => $market, 'weeks' => $weeks])
 
-    <div id="chart-bottom" class="wb-jump-row">
-        <a href="#chart-top" class="kc-red-btn" onclick="document.getElementById('chart-top').scrollIntoView({behavior:'smooth'}); return false;">⬆ Go to Top</a>
-        <a href="{{ route('jodi.record', $market->slug) }}" class="wb-btn wb-btn-green">🔢 View Jodi Chart</a>
-        <a href="{{ route('tips.index', $market->slug) }}" class="wb-btn wb-btn-gold">🎯 Tips &amp; Tricks</a>
-        <a href="{{ route('home') }}" class="wb-jump-btn">🏠 Home</a>
+        <div id="chart-bottom" class="wb-jump-row">
+            <a href="#chart-top" class="kc-red-btn" onclick="document.getElementById('chart-top').scrollIntoView({behavior:'smooth'}); return false;">Go to Top</a>
+            <a href="{{ route('jodi.record', $market->slug) }}" class="wb-btn wb-btn-green">View Jodi Chart</a>
+            <a href="{{ route('tips.index', $market->slug) }}" class="wb-btn wb-btn-gold">Tips &amp; Tricks</a>
+            <a href="{{ route('home') }}" class="wb-jump-btn">Home</a>
+        </div>
     </div>
 
     {{-- Bottom Today's Result Yellow Box --}}

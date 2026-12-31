@@ -1,9 +1,10 @@
 @if ($tip)
-    <div class="kc-tips-block">
+    <div class="kc-tips-block"
+         @if ($market->slug === 'main-bazar') data-main-bazar-tip data-tip-sig="{{ ($tip->tip_date?->toDateString() ?? '').'|'.$tip->super_jodi }}" @endif>
         <div class="kc-result-btn">{{ $market->name }}</div>
         <div class="kc-date-bar">{{ optional($tip->tip_date)->format('d/m/Y') ?? now()->format('d/m/Y') }}</div>
 
-        <div class="kc-turns-grid">
+        <div class="kc-turns-stack">
             <div class="kc-turn-wrap">
                 <div class="kc-turn-head">1st Turn</div>
                 <table class="kc-turn-table">
@@ -56,11 +57,11 @@
         <div class="kc-super-border">
             <h2 class="kc-kalyan-txt">SUPER JODI</h2>
             <p class="kc-super-nums">{{ $tip->super_jodi }}</p>
-            <hr style="border-color:rgba(255,255,255,0.25); margin:6px 18px;">
+            <hr style="border:0; border-top:1px solid rgba(255,255,255,0.75); margin:0;">
             <div class="kc-super-chance">{{ $tip->note_badge ?: 'SUPER CHANCE' }}</div>
         </div>
 
-        @if (!empty($showAllTipsButton))
+        @if (! empty($showAllTipsButton))
             <div style="margin-top:10px;">
                 <a href="{{ route('tips.index', $market->slug) }}" class="kc-red-btn">View All Tips &amp; Tricks</a>
             </div>

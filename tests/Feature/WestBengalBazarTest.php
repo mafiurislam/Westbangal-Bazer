@@ -534,5 +534,19 @@ HTML;
         $this->get('/final-ank')->assertOk()
             ->assertSee('K-7,M-4')
             ->assertSee('SRIDEVI OPEN 1 PASS');
+
+        // Future-year typo dates (e.g. 30/10/2206 from upstream archive) must be rejected cleanly
+        $bogusTipHtml = <<<'HTML'
+<!DOCTYPE html>
+<html><body>
+<div class="col-md-12"><div>
+    <h3 class="date_class">30/10/2206</h3>
+    <table><tr><td>12</td><td>22</td><td>33</td><td>44</td><td>55</td><td>66</td></tr></table>
+    <table><tr><td>45</td><td>12</td><td>23</td><td>34</td><td>45</td><td>56</td></tr></table>
+    <div class="super_border"><h2 class="mtop20">40-45-90-95<hr>DON'T MISS</h2></div>
+</div></div>
+</body></html>
+HTML;
+        $this->assertSame([], $service->parseTipsArchiveHtml($bogusTipHtml));
     }
 }

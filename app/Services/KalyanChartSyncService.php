@@ -762,7 +762,11 @@ class KalyanChartSyncService
 
         $dateStr = trim($dateNode->textContent);
         try {
-            $tipDate = Carbon::createFromFormat('d/m/Y', $dateStr)->toDateString();
+            $parsedDate = Carbon::createFromFormat('j/n/Y', $dateStr);
+            if (! $parsedDate || $parsedDate->year > ((int) date('Y') + 1) || $parsedDate->year < 2010) {
+                return null;
+            }
+            $tipDate = $parsedDate->toDateString();
         } catch (Throwable) {
             $tipDate = now()->toDateString();
         }

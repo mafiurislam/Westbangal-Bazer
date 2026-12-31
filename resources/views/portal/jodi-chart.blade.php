@@ -29,58 +29,56 @@
         <h1>{{ $market->name }} JODI CHART</h1>
     </div>
 
-    <div id="chart-top" class="wb-jump-row">
-        <a href="#chart-bottom" class="kc-red-btn" onclick="document.getElementById('chart-bottom').scrollIntoView({behavior:'smooth', block:'end'}); return false;">⬇ Go to Bottom</a>
-        <a href="{{ route('panel.record', $market->slug) }}" class="wb-btn wb-btn-gold">📊 Switch to Panel Chart</a>
-        <a href="{{ route('home') }}" class="wb-jump-btn">🏠 Back to Home</a>
-    </div>
+    <div class="kc-black-stage">
+        <div id="chart-top" class="wb-jump-row">
+            <a href="#chart-bottom" class="kc-red-btn" onclick="document.getElementById('chart-bottom').scrollIntoView({behavior:'smooth', block:'end'}); return false;">Go to Bottom</a>
+            <a href="{{ route('panel.record', $market->slug) }}" class="wb-btn wb-btn-gold">Switch to Panel Chart</a>
+            <a href="{{ route('home') }}" class="wb-jump-btn">Back to Home</a>
+        </div>
 
-    <div class="wb-legend-bar">
-        <span class="wb-legend-item"><span class="wb-swatch" style="background:#ff0000;"></span> Red ({{ $stats['red'] }}) = Double / 5-Cut / Holiday</span>
-        <span class="wb-legend-item"><span class="wb-swatch" style="background:#000000;"></span> Black ({{ $stats['black'] }}) = Regular Jodi</span>
-        <span class="wb-legend-item"><span class="wb-swatch" style="background:#10b981;"></span> Green Ring = Latest Live Result</span>
-    </div>
+        <div class="wb-legend-bar" style="color:#e2e8f0; background:#111827; border-color:#334155;">
+            <span class="wb-legend-item"><span class="wb-swatch" style="background:#ff0000;"></span> Red ({{ $stats['red'] }}) = Double / 5-Cut / Holiday</span>
+            <span class="wb-legend-item"><span class="wb-swatch" style="background:#000000; border:1px solid #fff;"></span> Black ({{ $stats['black'] }}) = Regular Jodi</span>
+        </div>
 
-    <div class="kc-record-wrap">
-        <table class="kc-jodi-table">
-            <thead>
-                <tr>
-                    @foreach ($market->day_headers as $dayName)
-                        <th>{{ $dayName }}</th>
-                    @endforeach
-                </tr>
-            </thead>
-            <tbody>
-                @foreach ($weeks as $week)
-                    @php $entriesByDay = $week->entries->keyBy('day_index'); @endphp
+        <div class="kc-record-wrap">
+            <table class="kc-jodi-table">
+                <thead>
                     <tr>
-                        @for ($d = 1; $d <= $market->days_per_week; $d++)
-                            @php
-                                $entry = $entriesByDay->get($d);
-                                $color = $entry ? $entry->resolved_color : 'black';
-                                $colorClass = $color === 'red' ? 'cell-red' : ($color === 'green' ? 'cell-green' : '');
-                                $liveClass = ($entry && $entry->is_live) ? 'cell-live-day' : '';
-                                $tooltip = $entry
-                                    ? ($entry->entry_date?->format('d M Y') . ' | Patti: ' . ($entry->open_patti ?? '***') . '-' . ($entry->close_patti ?? '***'))
-                                    : 'Pending';
-                            @endphp
-                            <td class="{{ $colorClass }} {{ $liveClass }}" title="{{ $tooltip }}">
-                                {{ $entry ? ($entry->jodi ?? '--') : '-' }}
-                                @if ($entry && $entry->is_live)
-                                    <span class="live-mini-tag">LIVE</span>
-                                @endif
-                            </td>
-                        @endfor
+                        @foreach ($market->day_headers as $dayName)
+                            <th>{{ $dayName }}</th>
+                        @endforeach
                     </tr>
-                @endforeach
-            </tbody>
-        </table>
-    </div>
+                </thead>
+                <tbody>
+                    @foreach ($weeks as $week)
+                        @php $entriesByDay = $week->entries->keyBy('day_index'); @endphp
+                        <tr>
+                            @for ($d = 1; $d <= $market->days_per_week; $d++)
+                                @php
+                                    $entry = $entriesByDay->get($d);
+                                    $color = $entry ? $entry->resolved_color : 'black';
+                                    $colorClass = $color === 'red' ? 'cell-red' : ($color === 'green' ? 'cell-green' : '');
+                                    $liveClass = ($entry && $entry->is_live) ? 'cell-live-day' : '';
+                                    $tooltip = $entry
+                                        ? ($entry->entry_date?->format('d M Y') . ' | Patti: ' . ($entry->open_patti ?? '***') . '-' . ($entry->close_patti ?? '***'))
+                                        : 'Pending';
+                                @endphp
+                                <td class="{{ $colorClass }} {{ $liveClass }}" title="{{ $tooltip }}">
+                                    {{ $entry ? ($entry->jodi ?? '--') : '-' }}
+                                </td>
+                            @endfor
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
 
-    <div id="chart-bottom" class="wb-jump-row">
-        <a href="#chart-top" class="kc-red-btn" onclick="document.getElementById('chart-top').scrollIntoView({behavior:'smooth'}); return false;">⬆ Go to Top</a>
-        <a href="{{ route('panel.record', $market->slug) }}" class="wb-btn wb-btn-gold">📊 View Panel Chart</a>
-        <a href="{{ route('home') }}" class="wb-btn wb-btn-green">🏠 Back to Home</a>
+        <div id="chart-bottom" class="wb-jump-row">
+            <a href="#chart-top" class="kc-red-btn" onclick="document.getElementById('chart-top').scrollIntoView({behavior:'smooth'}); return false;">Go to Top</a>
+            <a href="{{ route('panel.record', $market->slug) }}" class="wb-btn wb-btn-gold">View Panel Chart</a>
+            <a href="{{ route('home') }}" class="wb-btn wb-btn-green">Back to Home</a>
+        </div>
     </div>
 
     {{-- Bottom Today's Result Yellow Box --}}

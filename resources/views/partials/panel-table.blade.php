@@ -33,7 +33,7 @@
                                 $closeDigits = $entry->close_patti ?? ($entry->is_holiday ? '***' : '');
                             @endphp
                             <td class="day-start{{ $colorClass }}{{ $liveClass }}"><span class="patti-stack" style="display:inline-block;">{!! implode('<br>', array_map('e', str_split($openStr))) !!}</span></td>
-                            <td class="jodi-cell{{ $colorClass }}{{ $liveClass }}">{{ $entry->jodi ?? '--' }}@if ($entry->is_live)<span class="live-mini-tag">LIVE</span>@endif</td>
+                            <td class="jodi-cell{{ $colorClass }}{{ $liveClass }}">{{ $entry->jodi ?? '--' }}</td>
                             <td class="{{ trim($colorClass . $liveClass) }}"><span class="patti-stack" style="display:inline-block;">{!! $closeDigits !== '' ? implode('<br>', array_map('e', str_split($closeDigits))) : '&nbsp;' !!}</span></td>
                         @else
                             <td class="day-start" style="color:#cbd5e1;">-</td>

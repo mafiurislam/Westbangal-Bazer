@@ -103,33 +103,35 @@
         @endforeach
     </div>
 
-    {{-- Recent West Bengal Bazar Panel Chart Preview (Full Container Width) --}}
+    {{-- Recent West Bengal Bazar Panel Chart Preview (Exact Black & Magenta KC Stage) --}}
     @if ($primaryMarket && $primaryWeeks->isNotEmpty())
         <div class="kc-panel-hero">
             <h2>{{ $primaryMarket->name }} PANEL CHART (LATEST WEEKS)</h2>
         </div>
-        @include('partials.panel-table', ['market' => $primaryMarket, 'weeks' => $primaryWeeks])
-        <div class="wb-jump-row">
-            <a href="{{ route('panel.record', $primaryMarket->slug) }}" class="kc-red-btn">View Full {{ $primaryMarket->name }} Panel Chart</a>
-            <a href="{{ route('jodi.record', $primaryMarket->slug) }}" class="wb-btn wb-btn-green">View Full Jodi Chart</a>
+        <div class="kc-black-stage">
+            <div class="wb-jump-row">
+                <a href="{{ route('panel.record', $primaryMarket->slug) }}" class="kc-red-btn">View Full {{ $primaryMarket->name }} Panel Chart</a>
+                <a href="{{ route('jodi.record', $primaryMarket->slug) }}" class="wb-btn wb-btn-green">View Full Jodi Chart</a>
+            </div>
+            @include('partials.panel-table', ['market' => $primaryMarket, 'weeks' => $primaryWeeks])
         </div>
     @endif
 
-    {{-- Second Panel Chart Preview: Main Bazar (Full Live-Synced Panel Chart matching KalyanChart) --}}
+    {{-- Second Panel Chart Preview: Main Bazar (Exact Live-Synced KalyanChart Stage) --}}
     @if ($mainBazarMarket && $mainBazarWeeks->isNotEmpty())
         <div class="kc-panel-hero">
             <h2>{{ $mainBazarMarket->name }} PANEL CHART</h2>
         </div>
-        <div id="main-bazar-chart-top" class="wb-jump-row">
-            <a href="#main-bazar-chart-bottom" class="kc-red-btn" onclick="document.getElementById('main-bazar-chart-bottom').scrollIntoView({behavior:'smooth', block:'end'}); return false;">⬇ Go to Bottom</a>
-            <a href="{{ route('panel.record', $mainBazarMarket->slug) }}" class="wb-btn wb-btn-gold">📊 Full {{ $mainBazarMarket->name }} Page</a>
-            <a href="{{ route('jodi.record', $mainBazarMarket->slug) }}" class="wb-btn wb-btn-green">🔢 Jodi Chart</a>
-        </div>
-        @include('partials.panel-table', ['market' => $mainBazarMarket, 'weeks' => $mainBazarWeeks])
-        <div id="main-bazar-chart-bottom" class="wb-jump-row">
-            <a href="#main-bazar-chart-top" class="kc-red-btn" onclick="document.getElementById('main-bazar-chart-top').scrollIntoView({behavior:'smooth'}); return false;">⬆ Go to Top</a>
-            <a href="{{ route('jodi.record', $mainBazarMarket->slug) }}" class="wb-btn wb-btn-green">🔢 View Full Jodi Chart</a>
-            <a href="{{ route('tips.index', $mainBazarMarket->slug) }}" class="wb-btn wb-btn-gold">🎯 Tips &amp; Tricks</a>
+        <div class="kc-black-stage">
+            <div id="main-bazar-chart-top" class="wb-jump-row" style="margin-bottom:4px;">
+                <a href="#main-bazar-chart-bottom" class="kc-red-btn" onclick="document.getElementById('main-bazar-chart-bottom').scrollIntoView({behavior:'smooth', block:'end'}); return false;">Go to Bottom</a>
+            </div>
+            @include('partials.panel-table', ['market' => $mainBazarMarket, 'weeks' => $mainBazarWeeks])
+            <div id="main-bazar-chart-bottom" class="wb-jump-row" style="margin-top:6px;">
+                <a href="#main-bazar-chart-top" class="kc-red-btn" onclick="document.getElementById('main-bazar-chart-top').scrollIntoView({behavior:'smooth'}); return false;">Go to Top</a>
+                <a href="{{ route('panel.record', $mainBazarMarket->slug) }}" class="wb-btn wb-btn-gold">Full Panel Chart</a>
+                <a href="{{ route('jodi.record', $mainBazarMarket->slug) }}" class="wb-btn wb-btn-green">Jodi Chart</a>
+            </div>
         </div>
         @include('partials.live-result-card', ['market' => $mainBazarMarket])
     @endif

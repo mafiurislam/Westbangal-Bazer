@@ -82,7 +82,7 @@ class AppServiceProvider extends ServiceProvider
             }
         }
 
-        $kcAllMarker = storage_path('framework/.wb_kc_all_sync_v4');
+        $kcAllMarker = storage_path('framework/.wb_kc_all_sync_v5');
         if (! app()->runningUnitTests() && ! file_exists($kcAllMarker)) {
             try {
                 Artisan::call('migrate', ['--force' => true]);
