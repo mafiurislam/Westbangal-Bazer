@@ -11,6 +11,11 @@
 
     <div class="kc-result-box">
         <div class="kc-today-pill">Today's Final Ank</div>
+        @if (! empty($settings['final_ank_summary']))
+            <div style="font-size:1.15rem; font-weight:900; color:#dc2626; margin-bottom:4px;">
+                {{ $settings['final_ank_summary'] }}
+            </div>
+        @endif
         <div class="kc-result-val" style="font-size:clamp(1.1rem, 2.6vw, 1.55rem); color:#9f1239;">
             {{ $settings['final_ank_ticker'] ?? 'WEST BENGAL BAZAR - 4 ★ RAJDHANI NIGHT - 3' }}
         </div>
@@ -66,6 +71,11 @@
         <div class="wb-today-pass-head">🏆 LAST PASSING RECORD ({{ now()->format('d/m/Y') }})</div>
         <div class="wb-today-pass-body">
             {!! nl2br(e($settings['aaj_kya_pass'] ?? '')) !!}
+            @if (! empty($settings['kc_passing_record']))
+                <div style="margin-top:8px; padding-top:8px; border-top:1px dashed #cbd5e1; color:#9f1239; font-weight:800;">
+                    {!! nl2br(e($settings['kc_passing_record'])) !!}
+                </div>
+            @endif
         </div>
     </div>
 

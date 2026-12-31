@@ -10,7 +10,7 @@
     </div>
 
     <div class="wb-jump-row">
-        @foreach ($allMarkets->take(10) as $m)
+        @foreach ($allMarkets as $m)
             <a href="{{ route('tips.index', $m->slug) }}"
                class="wb-btn {{ $selectedMarket && $selectedMarket->id === $m->id ? 'wb-btn-gold' : 'wb-jump-btn' }}"
                style="padding:6px 12px; font-size:0.78rem;">

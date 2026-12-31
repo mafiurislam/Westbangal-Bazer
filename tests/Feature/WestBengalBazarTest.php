@@ -8,6 +8,7 @@ use App\Models\Page;
 use App\Models\PanelEntry;
 use App\Models\TipTrick;
 use App\Models\User;
+use App\Services\KalyanChartSyncService;
 use App\Services\MainBazarSyncService;
 use App\Services\MatkaResultService;
 use Database\Seeders\DatabaseSeeder;
@@ -351,6 +352,10 @@ HTML;
             'aaj_kya_pass' => 'WEST BENGAL BAZAR => 145-05-258 Pass!',
         ])->assertRedirect();
 
+        Http::fake([
+            'https://www.kalyanchart.co.in/*' => Http::response('<html><body>OK</body></html>', 200),
+        ]);
+
         $this->actingAs($admin)->post('/admin/force-sync-now')->assertRedirect();
 
         $this->get('/api/live-results')->assertOk()
@@ -374,5 +379,160 @@ HTML;
 
         $this->actingAs($admin)->get('/admin/tips')->assertOk()
             ->assertDontSee('w-5 h-5');
+    }
+
+    public function test_all_directory_charts_and_kalyanchart_routes_work_and_sync(): void
+    {
+        $home = $this->get('/');
+        $home->assertOk()
+            ->assertSee('SRIDEVI Chart')
+            ->assertSee('MILAN DAY Chart')
+            ->assertSee('RAJDHANI DAY Chart')
+            ->assertSee('KALYAN Chart')
+            ->assertSee('SRIDEVI Panel Chart')
+            ->assertSee('KALYAN Panel Chart')
+            ->assertSee('220 Pana Chart')
+            ->assertSee('Final Ank')
+            ->assertDontSee('WEST BENGAL DAY');
+
+        $directorySlugs = [
+            'west-bengal-bazar',
+            'main-bazar',
+            'sridevi',
+            'milan-day',
+            'rajdhani-day',
+            'kalyan',
+            'sridevi-night',
+            'milan-night',
+            'rajdhani-night',
+            'kalyan-night',
+        ];
+
+        foreach ($directorySlugs as $slug) {
+            $this->get('/panel-chart-record/'.$slug)->assertOk();
+            $this->get('/jodi-chart-record/'.$slug)->assertOk();
+            $this->get('/tips-and-tricks/'.$slug)->assertOk();
+            $this->get('/api/live-result/'.$slug)->assertOk()->assertJsonPath('slug', $slug);
+        }
+
+        // Legacy .php redirects matching kalyanchart.co.in URLs
+        foreach (array_keys(KalyanChartSyncService::MARKETS) as $kcSlug) {
+            $this->get('/'.$kcSlug.'-panel-chart.php')->assertRedirect('/panel-chart-record/'.$kcSlug);
+            $this->get('/'.$kcSlug.'-chart.php')->assertRedirect('/jodi-chart-record/'.$kcSlug);
+            $this->get('/'.$kcSlug.'-tipstricks.php')->assertRedirect('/tips-and-tricks/'.$kcSlug);
+        }
+
+        // West Bengal Day must stay completely removed
+        $this->get('/panel-chart-record/west-bengal-day')->assertNotFound();
+        $this->get('/jodi-chart-record/west-bengal-day')->assertNotFound();
+    }
+
+    public function test_kalyan_chart_sync_service_parses_multi_day_charts_and_final_ank(): void
+    {
+        $srideviHtml = <<<'HTML'
+<!DOCTYPE html>
+<html>
+<body>
+    <div class="rslt-back">
+        <span class="rslt-menu-span">SRIDEVI</span>
+        <p class="description">128-14-356</p>
+    </div>
+    <div id="jodi_chart_block">
+        <div>
+            <h3 class="date_class">31/12/2026</h3>
+            <table>
+                <tr><td style="background-color: #ff9999;">14</td><td>22</td><td>33</td><td>44</td><td>55</td><td>66</td></tr>
+            </table>
+            <table>
+                <tr><td style="background-color: yellow;">41</td><td>12</td><td>23</td><td>34</td><td>45</td><td>56</td></tr>
+            </table>
+            <div class="super_border">
+                <h2 class="mtop20">14-41-69-96<hr>SUPER CHANCE</h2>
+            </div>
+        </div>
+    </div>
+    <table class="RECORD">
+        <thead><tr><th>Date</th><th>Mon</th><th>Tue</th><th>Wed</th><th>Thu</th><th>Fri</th><th>Sat</th><th>Sun</th></tr></thead>
+        <tbody>
+            <tr>
+                <td>30/12/2024<br>to<br>5/1/2025</td>
+                <td>1<br>2<br>3</td><td style="color: red;">66</td><td>4<br>5<br>7</td>
+                <td>2<br>3<br>4</td><td>91</td><td>1<br>4<br>6</td>
+                <td>*</td><td>*</td><td>*</td>
+                <td>3<br>4<br>5</td><td>27</td><td>2<br>5<br>0</td>
+                <td>1<br>5<br>8</td><td>40</td><td>1<br>3<br>6</td>
+                <td>2<br>4<br>9</td><td>55</td><td>3<br>5<br>7</td>
+                <td>1<br>1<br>9</td><td style="color: red;">11</td><td>2<br>9<br>0</td>
+            </tr>
+        </tbody>
+    </table>
+</body>
+</html>
+HTML;
+
+        $finalAnkHtml = <<<'HTML'
+<!DOCTYPE html>
+<html>
+<body>
+    <div>Result Menu</div>
+    <div class="section-divider">K-7,M-4</div>
+    <div class="all">
+        <div class="pb-1">
+            <div class="texthead">SRIDEVI</div>
+            <div class="number">128-14-356</div>
+            <div class="number">2</div>
+        </div>
+        <div class="pb-1">
+            <div class="texthead">MAIN BAZAR</div>
+            <div class="number">456-52-679</div>
+            <div class="number">9</div>
+        </div>
+        <div class="pb-1">
+            <div class="texthead">KALYAN</div>
+            <div class="number">138-27-359</div>
+            <div class="number">7</div>
+        </div>
+    </div>
+    <div class="golden-wrap">
+        <table class="io4">
+            <tr><td><table>
+                <tr><td>178</td><td rowspan="2">6</td><td>268</td></tr>
+                <tr><td>790</td><td>330</td></tr>
+                <tr><td colspan="2">KALYAN</td><td>62-26</td></tr>
+            </table></td></tr>
+        </table>
+    </div>
+    <div class="passing-wrap">
+        <div class="fa-item">SRIDEVI OPEN 1 PASS :: MAIN BAZAR JODI 52 PASS</div>
+    </div>
+</body>
+</html>
+HTML;
+
+        Http::fake([
+            'https://www.kalyanchart.co.in/sridevi-panel-chart.php' => Http::response($srideviHtml, 200),
+            'https://www.kalyanchart.co.in/kalyan-final-ank.php' => Http::response($finalAnkHtml, 200),
+        ]);
+
+        /** @var KalyanChartSyncService $service */
+        $service = app(KalyanChartSyncService::class);
+        $this->assertTrue($service->syncMarket('sridevi', true));
+        $this->assertTrue($service->syncFinalAnk());
+
+        $sridevi = Market::query()->where('slug', 'sridevi')->firstOrFail();
+        $this->assertSame('128-14-356', $sridevi->formatted_result);
+        $this->assertSame('2', $sridevi->final_ank);
+        $this->assertSame(7, $sridevi->days_per_week);
+
+        $week = $sridevi->panelWeeks()->latest('week_start')->firstOrFail();
+        $this->assertSame(7, $week->entries()->count());
+        $sunEntry = $week->entries()->where('day_index', 7)->firstOrFail();
+        $this->assertSame('11', $sunEntry->jodi);
+        $this->assertSame('red', $sunEntry->resolved_color);
+        $this->assertTrue($sunEntry->is_live);
+
+        $this->get('/final-ank')->assertOk()
+            ->assertSee('K-7,M-4')
+            ->assertSee('SRIDEVI OPEN 1 PASS');
     }
 }

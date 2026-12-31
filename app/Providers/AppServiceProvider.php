@@ -3,7 +3,7 @@
 namespace App\Providers;
 
 use App\Models\User;
-use App\Services\MainBazarSyncService;
+use App\Services\KalyanChartSyncService;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Hash;
@@ -82,12 +82,16 @@ class AppServiceProvider extends ServiceProvider
             }
         }
 
-        $mbSyncMarker = storage_path('framework/.wb_main_bazar_sync_v3');
-        if (! file_exists($mbSyncMarker)) {
+        $kcAllMarker = storage_path('framework/.wb_kc_all_sync_v4');
+        if (! app()->runningUnitTests() && ! file_exists($kcAllMarker)) {
             try {
-                app(MainBazarSyncService::class)->sync(true);
-                app(MainBazarSyncService::class)->syncTipsHistory();
-                @file_put_contents($mbSyncMarker, date('c'));
+                Artisan::call('migrate', ['--force' => true]);
+                $kcSync = app(KalyanChartSyncService::class);
+                $kcSync->ensureAllMarkets();
+                $kcSync->syncAllMarkets(true);
+                $kcSync->syncFinalAnk();
+                $kcSync->syncTipsHistory('main-bazar');
+                @file_put_contents($kcAllMarker, date('c'));
             } catch (Throwable) {
                 // Skip silently if upstream is temporarily unavailable
             }

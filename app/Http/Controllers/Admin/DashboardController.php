@@ -13,7 +13,7 @@ use App\Models\PanelWeek;
 use App\Models\SiteSetting;
 use App\Models\TipTrick;
 use App\Models\User;
-use App\Services\MainBazarSyncService;
+use App\Services\KalyanChartSyncService;
 use App\Services\MatkaResultService;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
@@ -89,15 +89,16 @@ class DashboardController extends Controller
         return back()->with('success', 'Live Refresh interval, auto-sync toggle, schedule & lucky numbers updated across the website!');
     }
 
-    public function forceSyncNow(MainBazarSyncService $syncService): RedirectResponse
+    public function forceSyncNow(KalyanChartSyncService $syncService): RedirectResponse
     {
         Market::query()->where('is_active', true)->update(['last_result_at' => now()]);
-        $mainSynced = $syncService->sync(false);
+        $results = $syncService->syncAllMarkets(false);
+        $finalSynced = $syncService->syncFinalAnk();
+        $syncedCount = count(array_filter($results));
 
-        $msg = 'All active market timestamps & live API feeds synced to '.now()->format('d M Y, h:i:s A').'!';
-        if ($mainSynced) {
-            $msg .= ' Main Bazar live result & chart updated from kalyanchart.co.in.';
-        }
+        $msg = "All active market timestamps synced ({$syncedCount} live markets refreshed from kalyanchart.co.in"
+            .($finalSynced ? ' + Final Ank updated' : '')
+            .') at '.now()->format('d M Y, h:i:s A').'!';
 
         return back()->with('success', $msg);
     }

@@ -169,7 +169,7 @@
     </div>
 
     {{-- 3 Reference Directory Boxes (Jodi Records, Panel Records, Matka Tips) --}}
-    @include('partials.directory', ['allMarkets' => $markets])
+    @include('partials.directory', ['allMarkets' => $directoryMarkets ?? $markets])
 
     <div class="wb-para-box">
         <h2>RESULT UPDATES &mdash; {{ $settings['site_name'] ?? 'WEST BENGAL BAZAR' }}</h2>

@@ -10,8 +10,9 @@ use App\Models\Page;
 use App\Models\PanelEntry;
 use App\Models\SiteSetting;
 use App\Models\TipTrick;
-use App\Services\MainBazarSyncService;
+use App\Services\KalyanChartSyncService;
 use App\Services\MatkaResultService;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -19,17 +20,13 @@ use Illuminate\View\View;
 
 class PortalController extends Controller
 {
-    public function home(MainBazarSyncService $syncService): View
+    public function home(KalyanChartSyncService $syncService): View
     {
-        $syncService->syncIfStale();
+        $syncService->syncNightMarketsIfStale();
 
         $settings = SiteSetting::allAsMap();
-        $markets = Market::query()
-            ->where('is_active', true)
-            ->where('session_type', 'night')
-            ->orderBy('sort_order')
-            ->orderBy('id')
-            ->get();
+        $directoryMarkets = $this->directoryMarkets();
+        $markets = $directoryMarkets->where('session_type', 'night')->values();
 
         $primarySlug = $settings['primary_market_slug'] ?? 'west-bengal-bazar';
         $primaryMarket = $markets->firstWhere('slug', $primarySlug)
@@ -73,6 +70,7 @@ class PortalController extends Controller
         return view('portal.home', compact(
             'settings',
             'markets',
+            'directoryMarkets',
             'primaryMarket',
             'mainBazarMarket',
             'liveMarkets',
@@ -84,15 +82,13 @@ class PortalController extends Controller
         ));
     }
 
-    public function panelChart(string $slug, Request $request, MainBazarSyncService $syncService): View
+    public function panelChart(string $slug, Request $request, KalyanChartSyncService $syncService): View
     {
-        if ($slug === 'main-bazar') {
-            $syncService->syncIfStale();
-        }
+        $market = $this->findPortalMarket($slug);
+        $this->syncMarketForChartView($market, $syncService);
 
-        $market = Market::query()->where('slug', $slug)->where('is_active', true)->where('session_type', 'night')->firstOrFail();
         $settings = SiteSetting::allAsMap();
-        $allMarkets = Market::query()->where('is_active', true)->where('session_type', 'night')->orderBy('sort_order')->get();
+        $allMarkets = $this->directoryMarkets();
 
         $yearFilter = $request->query('year');
         $availableYears = $market->panelWeeks()
@@ -128,15 +124,13 @@ class PortalController extends Controller
         ));
     }
 
-    public function jodiChart(string $slug, MainBazarSyncService $syncService): View
+    public function jodiChart(string $slug, KalyanChartSyncService $syncService): View
     {
-        if ($slug === 'main-bazar') {
-            $syncService->syncIfStale();
-        }
+        $market = $this->findPortalMarket($slug);
+        $this->syncMarketForChartView($market, $syncService);
 
-        $market = Market::query()->where('slug', $slug)->where('is_active', true)->where('session_type', 'night')->firstOrFail();
         $settings = SiteSetting::allAsMap();
-        $allMarkets = Market::query()->where('is_active', true)->where('session_type', 'night')->orderBy('sort_order')->get();
+        $allMarkets = $this->directoryMarkets();
 
         $weeks = $market->panelWeeks()->with('entries')->orderBy('week_start')->get();
         $latestTip = $market->tipsTricks()
@@ -156,15 +150,15 @@ class PortalController extends Controller
         ));
     }
 
-    public function tipsAndTricks(MainBazarSyncService $syncService, ?string $slug = null): View
+    public function tipsAndTricks(KalyanChartSyncService $syncService, ?string $slug = null): View
     {
-        if ($slug === 'main-bazar') {
-            $syncService->syncIfStale();
-            $syncService->syncTipsHistoryIfStale();
+        if ($slug && $syncService->isSupported($slug)) {
+            $syncService->syncMarketIfStale($slug);
+            $syncService->syncTipsHistoryIfStale($slug);
         }
 
         $settings = SiteSetting::allAsMap();
-        $allMarkets = Market::query()->where('is_active', true)->where('session_type', 'night')->orderBy('sort_order')->get();
+        $allMarkets = $this->directoryMarkets();
 
         $selectedMarket = $slug
             ? $allMarkets->firstWhere('slug', $slug)
@@ -193,7 +187,7 @@ class PortalController extends Controller
     public function panaChart(string $type = '220'): View
     {
         $settings = SiteSetting::allAsMap();
-        $allMarkets = Market::query()->where('is_active', true)->where('session_type', 'night')->orderBy('sort_order')->get();
+        $allMarkets = $this->directoryMarkets();
 
         $meta = match ($type) {
             'sp' => [
@@ -234,17 +228,17 @@ class PortalController extends Controller
     public function jodiFamilyChart(): View
     {
         $settings = SiteSetting::allAsMap();
-        $allMarkets = Market::query()->where('is_active', true)->where('session_type', 'night')->orderBy('sort_order')->get();
+        $allMarkets = $this->directoryMarkets();
         $families = MatkaResultService::jodiFamilies();
 
         return view('portal.jodi-family', compact('settings', 'allMarkets', 'families'));
     }
 
-    public function finalAnk(MainBazarSyncService $syncService): View
+    public function finalAnk(KalyanChartSyncService $syncService): View
     {
-        $syncService->syncIfStale();
+        $syncService->syncFinalAnkIfStale();
         $settings = SiteSetting::allAsMap();
-        $allMarkets = Market::query()->where('is_active', true)->where('session_type', 'night')->orderBy('sort_order')->get();
+        $allMarkets = $this->directoryMarkets();
 
         $quadrants = json_decode($settings['golden_ank_quadrants'] ?? '[]', true);
         if (! is_array($quadrants) || count($quadrants) === 0) {
@@ -262,11 +256,11 @@ class PortalController extends Controller
     public function search(Request $request): View
     {
         $settings = SiteSetting::allAsMap();
-        $allMarkets = Market::query()->where('is_active', true)->where('session_type', 'night')->orderBy('sort_order')->get();
+        $allMarkets = $this->directoryMarkets();
         $q = trim((string) $request->query('q', ''));
         $session = 'night';
 
-        $marketsQuery = Market::query()->where('is_active', true)->where('session_type', 'night')->orderBy('sort_order');
+        $marketsQuery = Market::query()->where('is_active', true)->whereIn('session_type', ['night', 'chart'])->orderBy('sort_order')->orderBy('id');
         if ($q !== '') {
             $marketsQuery->where(function ($sub) use ($q) {
                 $sub->where('name', 'like', "%{$q}%")
@@ -282,7 +276,7 @@ class PortalController extends Controller
         if ($q !== '' && preg_match('/^\d{2,3}$/', $q)) {
             $matchedEntries = PanelEntry::query()
                 ->with('market')
-                ->whereHas('market', fn ($m) => $m->where('is_active', true)->where('session_type', 'night'))
+                ->whereHas('market', fn ($m) => $m->where('is_active', true)->whereIn('session_type', ['night', 'chart']))
                 ->where(function ($sub) use ($q) {
                     $sub->where('jodi', $q)
                         ->orWhere('open_patti', $q)
@@ -306,7 +300,7 @@ class PortalController extends Controller
     public function blogIndex(): View
     {
         $settings = SiteSetting::allAsMap();
-        $allMarkets = Market::query()->where('is_active', true)->where('session_type', 'night')->orderBy('sort_order')->get();
+        $allMarkets = $this->directoryMarkets();
         $posts = BlogPost::query()
             ->where('is_published', true)
             ->orderByDesc('published_at')
@@ -318,7 +312,7 @@ class PortalController extends Controller
     public function blogShow(string $slug): View
     {
         $settings = SiteSetting::allAsMap();
-        $allMarkets = Market::query()->where('is_active', true)->where('session_type', 'night')->orderBy('sort_order')->get();
+        $allMarkets = $this->directoryMarkets();
         $post = BlogPost::query()->where('slug', $slug)->where('is_published', true)->firstOrFail();
         $recentPosts = BlogPost::query()
             ->where('is_published', true)
@@ -330,13 +324,13 @@ class PortalController extends Controller
         return view('portal.blog-show', compact('settings', 'allMarkets', 'post', 'recentPosts'));
     }
 
-    public function liveResultJson(string $slug, MainBazarSyncService $syncService): JsonResponse
+    public function liveResultJson(string $slug, KalyanChartSyncService $syncService): JsonResponse
     {
-        if ($slug === 'main-bazar' && ! app()->runningUnitTests()) {
-            $syncService->sync(false);
+        if ($syncService->isSupported($slug) && ! app()->runningUnitTests()) {
+            $syncService->syncMarket($slug, false);
         }
 
-        $market = Market::query()->where('slug', $slug)->where('is_active', true)->where('session_type', 'night')->firstOrFail();
+        $market = $this->findPortalMarket($slug);
 
         return response()->json([
             'slug' => $market->slug,
@@ -358,12 +352,12 @@ class PortalController extends Controller
         ]);
     }
 
-    public function allLiveResultsJson(MainBazarSyncService $syncService): JsonResponse
+    public function allLiveResultsJson(KalyanChartSyncService $syncService): JsonResponse
     {
-        $syncService->syncIfStale(10);
+        $syncService->syncNightMarketsIfStale(15);
 
         $settings = SiteSetting::allAsMap();
-        $markets = Market::query()->where('is_active', true)->where('session_type', 'night')->orderBy('sort_order')->get();
+        $markets = $this->directoryMarkets();
 
         return response()->json([
             'server_time' => now()->format('d M Y, h:i:s A'),
@@ -389,7 +383,7 @@ class PortalController extends Controller
     public function page(string $slug): View
     {
         $settings = SiteSetting::allAsMap();
-        $allMarkets = Market::query()->where('is_active', true)->where('session_type', 'night')->orderBy('sort_order')->get();
+        $allMarkets = $this->directoryMarkets();
         $page = Page::query()->where('slug', $slug)->firstOrFail();
 
         return view('portal.page', compact('settings', 'allMarkets', 'page'));
@@ -398,7 +392,7 @@ class PortalController extends Controller
     public function contact(): View
     {
         $settings = SiteSetting::allAsMap();
-        $allMarkets = Market::query()->where('is_active', true)->where('session_type', 'night')->orderBy('sort_order')->get();
+        $allMarkets = $this->directoryMarkets();
 
         return view('portal.contact', compact('settings', 'allMarkets'));
     }
@@ -415,6 +409,38 @@ class PortalController extends Controller
         ContactMessage::query()->create($validated);
 
         return back()->with('success', 'Thank you! Your message has been received by the West Bengal Bazar team.');
+    }
+
+    private function directoryMarkets(): EloquentCollection
+    {
+        return Market::query()
+            ->where('is_active', true)
+            ->whereIn('session_type', ['night', 'chart'])
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->get();
+    }
+
+    private function findPortalMarket(string $slug): Market
+    {
+        return Market::query()
+            ->where('slug', $slug)
+            ->where('is_active', true)
+            ->whereIn('session_type', ['night', 'chart'])
+            ->firstOrFail();
+    }
+
+    private function syncMarketForChartView(Market $market, KalyanChartSyncService $syncService): void
+    {
+        if (! $syncService->isSupported($market->slug) || app()->runningUnitTests()) {
+            return;
+        }
+
+        if ($market->panelWeeks()->count() < 50) {
+            $syncService->syncMarket($market->slug, true);
+        } else {
+            $syncService->syncMarketIfStale($market->slug);
+        }
     }
 
     private function computeChartStats(Market $market): array

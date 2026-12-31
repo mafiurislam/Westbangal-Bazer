@@ -21,6 +21,14 @@ Route::get('/west-bengal-bazar-panel-chart', fn () => redirect()->route('panel.r
 Route::get('/main-bazar-panel-chart', fn () => redirect()->route('panel.record', ['slug' => 'main-bazar']));
 Route::get('/main-bazar-panel-chart.php', fn () => redirect()->route('panel.record', ['slug' => 'main-bazar']));
 Route::get('/main-bazar-chart.php', fn () => redirect()->route('jodi.record', ['slug' => 'main-bazar']));
+Route::get('/sridevi-panel-chart.php', fn () => redirect()->route('panel.record', ['slug' => 'sridevi']));
+Route::get('/sridevi-chart.php', fn () => redirect()->route('jodi.record', ['slug' => 'sridevi']));
+Route::get('/milan-day-panel-chart.php', fn () => redirect()->route('panel.record', ['slug' => 'milan-day']));
+Route::get('/milan-day-chart.php', fn () => redirect()->route('jodi.record', ['slug' => 'milan-day']));
+Route::get('/rajdhani-day-panel-chart.php', fn () => redirect()->route('panel.record', ['slug' => 'rajdhani-day']));
+Route::get('/rajdhani-day-chart.php', fn () => redirect()->route('jodi.record', ['slug' => 'rajdhani-day']));
+Route::get('/kalyan-panel-chart.php', fn () => redirect()->route('panel.record', ['slug' => 'kalyan']));
+Route::get('/kalyan-chart.php', fn () => redirect()->route('jodi.record', ['slug' => 'kalyan']));
 Route::get('/sridevi-night-panel-chart.php', fn () => redirect()->route('panel.record', ['slug' => 'sridevi-night']));
 Route::get('/sridevi-night-chart.php', fn () => redirect()->route('jodi.record', ['slug' => 'sridevi-night']));
 Route::get('/milan-night-panel-chart.php', fn () => redirect()->route('panel.record', ['slug' => 'milan-night']));
@@ -34,6 +42,14 @@ Route::get('/kalyan-night-chart.php', fn () => redirect()->route('jodi.record', 
 Route::get('/tips-and-tricks/{slug?}', [PortalController::class, 'tipsAndTricks'])->name('tips.index');
 Route::get('/west-bengal-bazar-tipstricks', fn () => redirect()->route('tips.index', ['slug' => 'west-bengal-bazar']));
 Route::get('/main-bazar-tipstricks.php', fn () => redirect()->route('tips.index', ['slug' => 'main-bazar']));
+Route::get('/sridevi-tipstricks.php', fn () => redirect()->route('tips.index', ['slug' => 'sridevi']));
+Route::get('/milan-day-tipstricks.php', fn () => redirect()->route('tips.index', ['slug' => 'milan-day']));
+Route::get('/rajdhani-day-tipstricks.php', fn () => redirect()->route('tips.index', ['slug' => 'rajdhani-day']));
+Route::get('/kalyan-tipstricks.php', fn () => redirect()->route('tips.index', ['slug' => 'kalyan']));
+Route::get('/milan-night-tipstricks.php', fn () => redirect()->route('tips.index', ['slug' => 'milan-night']));
+Route::get('/rajdhani-night-tipstricks.php', fn () => redirect()->route('tips.index', ['slug' => 'rajdhani-night']));
+Route::get('/kalyan-night-tipstricks.php', fn () => redirect()->route('tips.index', ['slug' => 'kalyan-night']));
+Route::get('/sridevi-night-tipstricks.php', fn () => redirect()->route('tips.index', ['slug' => 'sridevi-night']));
 
 Route::get('/220-pana-chart', [PortalController::class, 'panaChart'])->defaults('type', '220')->name('pana.220');
 Route::get('/220-pana-chart.php', fn () => redirect()->route('pana.220'));

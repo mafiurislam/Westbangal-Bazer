@@ -201,12 +201,81 @@ class DatabaseSeeder extends Seeder
                 'sort_order' => 8,
                 'weeks' => 16,
             ],
+            // Directory Chart Markets synced from kalyanchart.co.in (shown in bottom directory charts, NOT Home Live Night grid)
+            [
+                'name' => 'SRIDEVI',
+                'slug' => 'sridevi',
+                'session_type' => 'chart',
+                'days_per_week' => 7,
+                'open_time' => '11:35 AM',
+                'close_time' => '12:35 PM',
+                'open_patti' => '129',
+                'jodi' => '23',
+                'close_patti' => '148',
+                'live_status' => 'declared',
+                'final_ank' => '2',
+                'is_highlighted' => true,
+                'is_featured' => false,
+                'sort_order' => 9,
+                'weeks' => 12,
+            ],
+            [
+                'name' => 'MILAN DAY',
+                'slug' => 'milan-day',
+                'session_type' => 'chart',
+                'days_per_week' => 7,
+                'open_time' => '03:00 PM',
+                'close_time' => '05:00 PM',
+                'open_patti' => '139',
+                'jodi' => '38',
+                'close_patti' => '459',
+                'live_status' => 'declared',
+                'final_ank' => '6',
+                'is_highlighted' => true,
+                'is_featured' => false,
+                'sort_order' => 10,
+                'weeks' => 12,
+            ],
+            [
+                'name' => 'RAJDHANI DAY',
+                'slug' => 'rajdhani-day',
+                'session_type' => 'chart',
+                'days_per_week' => 6,
+                'open_time' => '03:00 PM',
+                'close_time' => '05:00 PM',
+                'open_patti' => '240',
+                'jodi' => '61',
+                'close_patti' => '560',
+                'live_status' => 'declared',
+                'final_ank' => '4',
+                'is_highlighted' => true,
+                'is_featured' => false,
+                'sort_order' => 11,
+                'weeks' => 12,
+            ],
+            [
+                'name' => 'KALYAN',
+                'slug' => 'kalyan',
+                'session_type' => 'chart',
+                'days_per_week' => 6,
+                'open_time' => '03:55 PM',
+                'close_time' => '05:55 PM',
+                'open_patti' => '138',
+                'jodi' => '27',
+                'close_patti' => '359',
+                'live_status' => 'declared',
+                'final_ank' => '7',
+                'is_highlighted' => true,
+                'is_featured' => false,
+                'sort_order' => 12,
+                'weeks' => 12,
+            ],
         ];
 
         $pattiByAnk = $this->buildPattiLookup();
         $today = Carbon::create(2026, 12, 26);
 
-        Market::query()->where('session_type', '!=', 'night')->delete();
+        Market::query()->whereNotIn('session_type', ['night', 'chart'])->delete();
 
         foreach ($marketsData as $index => $mData) {
             $weekCount = $mData['weeks'];
