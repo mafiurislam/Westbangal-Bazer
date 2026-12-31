@@ -129,11 +129,15 @@
                 return r.json();
             })
             .then(data => {
+                let changed = false;
                 document.querySelectorAll('[data-market-slug="' + slug + '"]').forEach(card => {
                     const numEl = card.querySelector('[data-live-number]');
                     const timeEl = card.querySelector('[data-live-updated]');
                     const ankEl = card.querySelector('[data-live-ank]');
                     if (numEl) {
+                        if (numEl.textContent.trim() !== data.formatted_result) {
+                            changed = true;
+                        }
                         numEl.textContent = data.formatted_result;
                         numEl.style.transform = 'scale(1.08)';
                         setTimeout(() => numEl.style.transform = 'scale(1)', 240);
@@ -145,6 +149,9 @@
                         ankEl.textContent = 'Final Ank: ' + data.final_ank;
                     }
                 });
+                if (slug === 'main-bazar' && changed) {
+                    window.location.reload();
+                }
             })
             .catch(() => window.location.reload())
             .finally(() => {

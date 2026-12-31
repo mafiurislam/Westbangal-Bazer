@@ -115,16 +115,23 @@
         </div>
     @endif
 
-    {{-- Second Panel Chart Preview: Main Bazar (Live-Synced from KalyanChart) --}}
+    {{-- Second Panel Chart Preview: Main Bazar (Full Live-Synced Panel Chart matching KalyanChart) --}}
     @if ($mainBazarMarket && $mainBazarWeeks->isNotEmpty())
         <div class="kc-panel-hero">
-            <h2>{{ $mainBazarMarket->name }} PANEL CHART (LATEST WEEKS)</h2>
+            <h2>{{ $mainBazarMarket->name }} PANEL CHART</h2>
+        </div>
+        <div id="main-bazar-chart-top" class="wb-jump-row">
+            <a href="#main-bazar-chart-bottom" class="kc-red-btn" onclick="document.getElementById('main-bazar-chart-bottom').scrollIntoView({behavior:'smooth', block:'end'}); return false;">⬇ Go to Bottom</a>
+            <a href="{{ route('panel.record', $mainBazarMarket->slug) }}" class="wb-btn wb-btn-gold">📊 Full {{ $mainBazarMarket->name }} Page</a>
+            <a href="{{ route('jodi.record', $mainBazarMarket->slug) }}" class="wb-btn wb-btn-green">🔢 Jodi Chart</a>
         </div>
         @include('partials.panel-table', ['market' => $mainBazarMarket, 'weeks' => $mainBazarWeeks])
-        <div class="wb-jump-row">
-            <a href="{{ route('panel.record', $mainBazarMarket->slug) }}" class="kc-red-btn">View Full {{ $mainBazarMarket->name }} Panel Chart</a>
-            <a href="{{ route('jodi.record', $mainBazarMarket->slug) }}" class="wb-btn wb-btn-green">View Full Jodi Chart</a>
+        <div id="main-bazar-chart-bottom" class="wb-jump-row">
+            <a href="#main-bazar-chart-top" class="kc-red-btn" onclick="document.getElementById('main-bazar-chart-top').scrollIntoView({behavior:'smooth'}); return false;">⬆ Go to Top</a>
+            <a href="{{ route('jodi.record', $mainBazarMarket->slug) }}" class="wb-btn wb-btn-green">🔢 View Full Jodi Chart</a>
+            <a href="{{ route('tips.index', $mainBazarMarket->slug) }}" class="wb-btn wb-btn-gold">🎯 Tips &amp; Tricks</a>
         </div>
+        @include('partials.live-result-card', ['market' => $mainBazarMarket])
     @endif
 
     {{-- FREE GUESSING DAILY --}}

@@ -1758,6 +1758,7 @@ a {
 .kc-cell-yellow { background-color: #ffff00 !important; }
 .kc-cell-pink { background-color: #FF9999 !important; }
 .kc-cell-blue { background-color: #99CCFF !important; }
+.kc-cell-red { background-color: #ff0000 !important; color: #000000 !important; }
 .kc-cell-white { background-color: #ffffff !important; }
 
 .kc-super-border {

@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\FreeGuessing;
 use App\Models\Market;
 use App\Models\PanelEntry;
 use App\Models\PanelWeek;
@@ -11,6 +12,7 @@ use Carbon\Carbon;
 use DOMDocument;
 use DOMElement;
 use DOMXPath;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -21,7 +23,11 @@ class MainBazarSyncService
 {
     public const SOURCE_URL = 'https://www.kalyanchart.co.in/main-bazar-panel-chart.php';
 
+    public const TIPS_URL = 'https://www.kalyanchart.co.in/main-bazar-tipstricks.php';
+
     private const CACHE_LAST_SYNC = 'main_bazar_last_synced_at';
+
+    private const CACHE_TIPS_SYNC = 'main_bazar_tips_synced_at';
 
     private const CACHE_COOLDOWN = 'main_bazar_sync_cooldown';
 
@@ -36,10 +42,10 @@ class MainBazarSyncService
                 'open_time' => '09:35 PM',
                 'close_time' => '12:05 AM',
                 'open_patti' => '456',
-                'jodi' => '5',
-                'close_patti' => null,
-                'live_status' => 'open_only',
-                'final_ank' => '5',
+                'jodi' => '52',
+                'close_patti' => '679',
+                'live_status' => 'declared',
+                'final_ank' => '9',
                 'is_highlighted' => true,
                 'is_featured' => true,
                 'is_active' => true,
@@ -52,7 +58,7 @@ class MainBazarSyncService
     /**
      * Sync Main Bazar from kalyanchart.co.in if the local cache is older than $ttlSeconds.
      */
-    public function syncIfStale(int $ttlSeconds = 20): bool
+    public function syncIfStale(int $ttlSeconds = 30): bool
     {
         if (app()->runningUnitTests()) {
             return false;
@@ -76,32 +82,17 @@ class MainBazarSyncService
     public function sync(bool $fullHistory = false): bool
     {
         try {
-            $request = Http::timeout(8)
-                ->connectTimeout(4)
-                ->withHeaders([
-                    'User-Agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-                    'Accept' => 'text/html,application/xhtml+xml',
-                    'Cache-Control' => 'no-cache',
-                ]);
-
-            if (empty(ini_get('curl.cainfo')) && empty(ini_get('openssl.cafile'))) {
-                $localCa = 'C:\\xampp\\apache\\bin\\curl-ca-bundle.crt';
-                if (is_file($localCa)) {
-                    $request = $request->withOptions(['verify' => $localCa]);
-                }
-            }
-
-            $response = $request->get(self::SOURCE_URL);
+            $response = $this->httpGet(self::SOURCE_URL);
 
             if (! $response->successful()) {
-                Cache::put(self::CACHE_COOLDOWN, true, 30);
+                Cache::put(self::CACHE_COOLDOWN, true, 20);
 
                 return false;
             }
 
             $html = $response->body();
             if ($html === '' || ! str_contains($html, 'MAIN BAZAR')) {
-                Cache::put(self::CACHE_COOLDOWN, true, 30);
+                Cache::put(self::CACHE_COOLDOWN, true, 20);
 
                 return false;
             }
@@ -114,11 +105,83 @@ class MainBazarSyncService
 
             return true;
         } catch (Throwable $e) {
-            Cache::put(self::CACHE_COOLDOWN, true, 30);
+            Cache::put(self::CACHE_COOLDOWN, true, 20);
             Log::warning('MainBazarSyncService failed: '.$e->getMessage());
 
             return false;
         }
+    }
+
+    /**
+     * Sync multi-day Main Bazar Tips & Tricks archive from main-bazar-tipstricks.php if stale.
+     */
+    public function syncTipsHistoryIfStale(int $ttlSeconds = 120): bool
+    {
+        if (app()->runningUnitTests()) {
+            return false;
+        }
+
+        $lastSynced = (int) Cache::get(self::CACHE_TIPS_SYNC, 0);
+        if ($lastSynced > 0 && (time() - $lastSynced) < $ttlSeconds) {
+            return false;
+        }
+
+        return $this->syncTipsHistory();
+    }
+
+    public function syncTipsHistory(): bool
+    {
+        try {
+            $response = $this->httpGet(self::TIPS_URL);
+            if (! $response->successful()) {
+                return false;
+            }
+
+            $html = $response->body();
+            if ($html === '' || ! str_contains($html, 'MAIN BAZAR')) {
+                return false;
+            }
+
+            $tips = $this->parseTipsArchiveHtml($html);
+            if (empty($tips)) {
+                return false;
+            }
+
+            $market = $this->ensureMarket();
+            DB::transaction(function () use ($market, $tips) {
+                foreach ($tips as $tip) {
+                    $this->upsertTip($market->id, $tip);
+                }
+            });
+
+            Cache::put(self::CACHE_TIPS_SYNC, time(), 600);
+
+            return true;
+        } catch (Throwable $e) {
+            Log::warning('MainBazarSyncService tips sync failed: '.$e->getMessage());
+
+            return false;
+        }
+    }
+
+    private function httpGet(string $url): Response
+    {
+        $request = Http::timeout(8)
+            ->connectTimeout(4)
+            ->withHeaders([
+                'User-Agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+                'Accept' => 'text/html,application/xhtml+xml',
+                'Cache-Control' => 'no-cache',
+            ]);
+
+        if (empty(ini_get('curl.cainfo')) && empty(ini_get('openssl.cafile'))) {
+            $localCa = 'C:\\xampp\\apache\\bin\\curl-ca-bundle.crt';
+            if (is_file($localCa)) {
+                $request = $request->withOptions(['verify' => $localCa]);
+            }
+        }
+
+        return $request->get($url);
     }
 
     /**
@@ -147,6 +210,35 @@ class MainBazarSyncService
             'tip' => $tip,
             'weeks' => $weeks,
         ];
+    }
+
+    /**
+     * Parse all MAIN BAZAR tip cards from main-bazar-tipstricks.php.
+     *
+     * @return array<int, array{tip_date: string, first_turn: array<int, array<int, array{val: string, color: string}>>, running_turn: array<int, array<int, array{val: string, color: string}>>, super_jodi: string, note_badge: string}>
+     */
+    public function parseTipsArchiveHtml(string $html): array
+    {
+        $dom = new DOMDocument;
+        libxml_use_internal_errors(true);
+        $dom->loadHTML('<?xml encoding="UTF-8">'.$html, LIBXML_NOERROR | LIBXML_NOWARNING);
+        libxml_clear_errors();
+        $xpath = new DOMXPath($dom);
+
+        $cards = [];
+        $dateNodes = $xpath->query("//h3[contains(@class,'date_class')]");
+        foreach ($dateNodes as $dateNode) {
+            $container = $dateNode->parentNode?->parentNode?->parentNode;
+            if (! $container instanceof DOMElement) {
+                continue;
+            }
+            $tip = $this->extractTipFromContainer($dom, $xpath, $container);
+            if ($tip) {
+                $cards[] = $tip;
+            }
+        }
+
+        return $cards;
     }
 
     /**
@@ -223,7 +315,20 @@ class MainBazarSyncService
      */
     private function parseTipsBlock(DOMDocument $dom, DOMXPath $xpath): ?array
     {
-        $dateNode = $xpath->query("//*[@id='jodi_chart_block']//h3[contains(@class,'date_class')]")->item(0);
+        $block = $xpath->query("//*[@id='jodi_chart_block']")->item(0);
+        if (! $block instanceof DOMElement) {
+            return null;
+        }
+
+        return $this->extractTipFromContainer($dom, $xpath, $block);
+    }
+
+    /**
+     * @return ?array{tip_date: string, first_turn: array<int, array<int, array{val: string, color: string}>>, running_turn: array<int, array<int, array{val: string, color: string}>>, super_jodi: string, note_badge: string}
+     */
+    private function extractTipFromContainer(DOMDocument $dom, DOMXPath $xpath, DOMElement $container): ?array
+    {
+        $dateNode = $xpath->query(".//h3[contains(@class,'date_class')]", $container)->item(0);
         if (! $dateNode) {
             return null;
         }
@@ -235,12 +340,12 @@ class MainBazarSyncService
             $tipDate = now()->toDateString();
         }
 
-        $tables = $xpath->query("//*[@id='jodi_chart_block']//table");
+        $tables = $xpath->query('.//table', $container);
         $firstTurn = $tables->length > 0 ? $this->parseTurnTable($xpath, $tables->item(0)) : [];
         $runningTurn = $tables->length > 1 ? $this->parseTurnTable($xpath, $tables->item(1)) : [];
 
-        $superNode = $xpath->query("//*[@id='jodi_chart_block']//div[contains(@class,'super_border')]//h2[contains(@class,'mtop20')]")->item(0);
-        $superJodi = '48-43-98-93-34-39-84-89';
+        $superNode = $xpath->query(".//div[contains(@class,'super_border')]//h2[contains(@class,'mtop20')]", $container)->item(0);
+        $superJodi = '76-71-26-21-12-17-62-67';
         $noteBadge = 'SUPER CHANCE';
 
         if ($superNode) {
@@ -295,6 +400,8 @@ class MainBazarSyncService
                     $color = 'pink';
                 } elseif (str_contains($style, '#99ccff') || str_contains($style, 'blue')) {
                     $color = 'blue';
+                } elseif (str_contains($style, 'red') || str_contains($style, '#ff0000') || str_contains($style, '#f00')) {
+                    $color = 'red';
                 }
                 $row[] = [
                     'val' => $val !== '' ? $val : '**',
@@ -382,6 +489,34 @@ class MainBazarSyncService
     }
 
     /**
+     * @param  array{tip_date: string, first_turn: array<int, array<int, array{val: string, color: string}>>, running_turn: array<int, array<int, array{val: string, color: string}>>, super_jodi: string, note_badge: string}  $tip
+     */
+    private function upsertTip(int $marketId, array $tip): void
+    {
+        $existing = TipTrick::query()
+            ->where('market_id', $marketId)
+            ->whereDate('tip_date', $tip['tip_date'])
+            ->first();
+
+        $payload = [
+            'first_turn' => $tip['first_turn'],
+            'running_turn' => $tip['running_turn'],
+            'super_jodi' => $tip['super_jodi'],
+            'note_badge' => $tip['note_badge'],
+            'is_active' => true,
+        ];
+
+        if ($existing) {
+            $existing->update($payload);
+        } else {
+            TipTrick::query()->create(array_merge([
+                'market_id' => $marketId,
+                'tip_date' => $tip['tip_date'],
+            ], $payload));
+        }
+    }
+
+    /**
      * Persist parsed Main Bazar live result, tips, and panel weeks in a single transaction.
      *
      * @param  array<string, mixed>  $parsed
@@ -410,25 +545,34 @@ class MainBazarSyncService
 
             if (! empty($parsed['tip'])) {
                 $tip = $parsed['tip'];
-                TipTrick::query()->updateOrCreate(
+                $this->upsertTip($market->id, $tip);
+
+                $jodiPairs = array_filter(explode('-', $tip['super_jodi']));
+                $anks = [];
+                foreach ($jodiPairs as $pair) {
+                    if (strlen($pair) >= 1 && ctype_digit($pair[0])) {
+                        $anks[$pair[0]] = $pair[0];
+                    }
+                }
+                FreeGuessing::query()->updateOrCreate(
+                    ['market_name' => 'MAIN BAZAR'],
                     [
-                        'market_id' => $market->id,
-                        'tip_date' => $tip['tip_date'],
-                    ],
-                    [
-                        'first_turn' => $tip['first_turn'],
-                        'running_turn' => $tip['running_turn'],
-                        'super_jodi' => $tip['super_jodi'],
-                        'note_badge' => $tip['note_badge'],
-                        'is_active' => true,
+                        'ank_numbers' => count($anks) > 0 ? implode(' - ', array_slice(array_values($anks), 0, 4)) : '4 - 9 - 3 - 8',
+                        'jodi_numbers' => implode(', ', array_slice($jodiPairs, 0, 6)),
+                        'patti_numbers' => trim(implode(', ', array_filter([$live['open_patti'], $live['close_patti']])), ', ') ?: '456, 679',
+                        'sort_order' => 2,
                     ]
                 );
             }
 
             $weeks = $parsed['weeks'];
             if (! empty($weeks)) {
-                $existingCount = $market->panelWeeks()->count();
-                $targetWeeks = ($fullHistory || $existingCount < 50)
+                $existingWeeks = PanelWeek::query()
+                    ->where('market_id', $market->id)
+                    ->get()
+                    ->keyBy(fn (PanelWeek $w) => $w->week_start->toDateString());
+
+                $targetWeeks = ($fullHistory || $existingWeeks->count() < 50)
                     ? $weeks
                     : array_slice($weeks, -4, null, true);
 
@@ -443,16 +587,23 @@ class MainBazarSyncService
                     : null;
 
                 foreach ($targetWeeks as $weekKey => $weekData) {
-                    $week = PanelWeek::query()->updateOrCreate(
-                        [
+                    $week = $existingWeeks->get($weekKey);
+                    if ($week) {
+                        if ($week->date_label !== $weekData['date_label'] || $week->week_end->toDateString() !== $weekData['week_end']) {
+                            $week->update([
+                                'week_end' => $weekData['week_end'],
+                                'date_label' => $weekData['date_label'],
+                            ]);
+                        }
+                    } else {
+                        $week = PanelWeek::query()->create([
                             'market_id' => $market->id,
                             'week_start' => $weekData['week_start'],
-                        ],
-                        [
                             'week_end' => $weekData['week_end'],
                             'date_label' => $weekData['date_label'],
-                        ]
-                    );
+                        ]);
+                        $existingWeeks->put($weekKey, $week);
+                    }
 
                     $weekStartCarbon = Carbon::parse($weekData['week_start']);
 

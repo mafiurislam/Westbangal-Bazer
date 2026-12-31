@@ -23,34 +23,18 @@
                         @php
                             $entry = $entriesByDay->get($d);
                             $color = $entry ? $entry->resolved_color : 'black';
-                            $colorClass = $color === 'red' ? 'cell-red' : ($color === 'green' ? 'cell-green' : '');
-                            $liveClass = ($entry && $entry->is_live) ? 'cell-live-day' : '';
-                            $tooltip = $entry
-                                ? ($entry->entry_date?->format('d M Y') . ' • ' . $entry->color_reason)
-                                : 'Pending';
+                            $colorClass = $color === 'red' ? ' cell-red' : ($color === 'green' ? ' cell-green' : '');
+                            $liveClass = ($entry && $entry->is_live) ? ' cell-live-day' : '';
                         @endphp
 
                         @if ($entry)
-                            <td class="day-start {{ $colorClass }} {{ $liveClass }}" title="{{ $tooltip }}">
-                                <span class="patti-stack">
-                                    @foreach (str_split($entry->open_patti ?? '***') as $digit)
-                                        <span>{{ $digit }}</span>
-                                    @endforeach
-                                </span>
-                            </td>
-                            <td class="jodi-cell {{ $colorClass }} {{ $liveClass }}" title="{{ $tooltip }}">
-                                {{ $entry->jodi ?? '--' }}
-                                @if ($entry->is_live)
-                                    <span class="live-mini-tag">LIVE</span>
-                                @endif
-                            </td>
-                            <td class="{{ $colorClass }} {{ $liveClass }}" title="{{ $tooltip }}">
-                                <span class="patti-stack">
-                                    @foreach (str_split($entry->close_patti ?? ($entry->open_patti ? '***' : '---')) as $digit)
-                                        <span>{{ $digit }}</span>
-                                    @endforeach
-                                </span>
-                            </td>
+                            @php
+                                $openStr = $entry->open_patti ?? '***';
+                                $closeDigits = $entry->close_patti ?? ($entry->is_holiday ? '***' : '');
+                            @endphp
+                            <td class="day-start{{ $colorClass }}{{ $liveClass }}"><span class="patti-stack" style="display:inline-block;">{!! implode('<br>', array_map('e', str_split($openStr))) !!}</span></td>
+                            <td class="jodi-cell{{ $colorClass }}{{ $liveClass }}">{{ $entry->jodi ?? '--' }}@if ($entry->is_live)<span class="live-mini-tag">LIVE</span>@endif</td>
+                            <td class="{{ trim($colorClass . $liveClass) }}"><span class="patti-stack" style="display:inline-block;">{!! $closeDigits !== '' ? implode('<br>', array_map('e', str_split($closeDigits))) : '&nbsp;' !!}</span></td>
                         @else
                             <td class="day-start" style="color:#cbd5e1;">-</td>
                             <td class="jodi-cell" style="color:#cbd5e1;">-</td>

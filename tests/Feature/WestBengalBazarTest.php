@@ -39,7 +39,7 @@ class WestBengalBazarTest extends TestCase
             ->assertSee('PANEL RECORDS CHARTS')
             ->assertSee('MATKA TIPS')
             ->assertSee('MAIN BAZAR')
-            ->assertSee('456-5-')
+            ->assertSee('456-52-679')
             ->assertSee('SRIDEVI NIGHT')
             ->assertDontSee('WEST BENGAL DAY')
             ->assertDontSee('WEST BENGAL STARLINE')
@@ -59,7 +59,7 @@ class WestBengalBazarTest extends TestCase
         $this->assertTrue($wbPos < $mbPos, 'WEST BENGAL BAZAR must appear before MAIN BAZAR.');
 
         $wbChartPos = strpos($html, '<h2>WEST BENGAL BAZAR PANEL CHART (LATEST WEEKS)</h2>');
-        $mbChartPos = strpos($html, '<h2>MAIN BAZAR PANEL CHART (LATEST WEEKS)</h2>');
+        $mbChartPos = strpos($html, '<h2>MAIN BAZAR PANEL CHART</h2>');
         $this->assertNotFalse($wbChartPos);
         $this->assertNotFalse($mbChartPos);
         $this->assertTrue($wbChartPos < $mbChartPos, 'WEST BENGAL BAZAR panel chart must appear before MAIN BAZAR panel chart.');
@@ -80,7 +80,7 @@ class WestBengalBazarTest extends TestCase
 
         $this->get('/panel-chart-record/main-bazar')->assertOk()
             ->assertSee('MAIN BAZAR PANEL CHART')
-            ->assertSee('456-5-');
+            ->assertSee('456-52-679');
 
         $this->get('/jodi-chart-record/west-bengal-bazar')->assertOk()
             ->assertSee('WEST BENGAL BAZAR JODI CHART');
@@ -130,7 +130,7 @@ class WestBengalBazarTest extends TestCase
             ->assertJsonPath('formatted_result', '189-84-130')
             ->assertJsonStructure(['slug', 'name', 'formatted_result', 'final_ank', 'updated_at', 'server_time']);
         $this->get('/api/live-result/main-bazar')->assertOk()
-            ->assertJsonPath('formatted_result', '456-5-')
+            ->assertJsonPath('formatted_result', '456-52-679')
             ->assertJsonPath('name', 'MAIN BAZAR');
         $this->get('/api/live-results')->assertOk()->assertJsonStructure(['server_time', 'markets']);
     }
@@ -155,7 +155,7 @@ class WestBengalBazarTest extends TestCase
                 <td style="background-color: white" class="td_new">**</td>
                 <td style="background-color: #FF9999" class="td_new">14</td>
                 <td style="background-color: #99CCFF" class="td_new">69</td>
-                <td style="background-color: white" class="td_new">**</td>
+                <td style="background-color: red" class="td_new">65</td>
                 <td style="background-color: white" class="td_new">**</td>
             </tr>
         </tbody>
@@ -199,11 +199,18 @@ HTML;
         $synced = app(MainBazarSyncService::class)->sync(false);
         $this->assertTrue($synced);
 
+        // Run a second fullHistory sync to ensure date-cast upserts never fail with unique constraint errors
+        $syncedFullAgain = app(MainBazarSyncService::class)->sync(true);
+        $this->assertTrue($syncedFullAgain);
+
         $mainBazar = Market::query()->where('slug', 'main-bazar')->firstOrFail();
         $this->assertSame('789-41-380', $mainBazar->formatted_result);
         $this->assertSame('1', $mainBazar->final_ank);
 
-        $this->get('/')->assertOk()->assertSee('789-41-380')->assertSee('41-14-46-64-91-19-96-69');
+        $this->get('/')->assertOk()
+            ->assertSee('789-41-380')
+            ->assertSee('41-14-46-64-91-19-96-69')
+            ->assertSee('kc-cell-red');
         $this->get('/panel-chart-record/main-bazar')->assertOk()->assertSee('789-41-380');
         $this->get('/api/live-result/main-bazar')->assertOk()->assertJsonPath('formatted_result', '789-41-380');
     }

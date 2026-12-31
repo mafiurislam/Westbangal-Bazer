@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Models\User;
+use App\Services\MainBazarSyncService;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Hash;
@@ -78,6 +79,17 @@ class AppServiceProvider extends ServiceProvider
                 @file_put_contents($nightMarker, date('c'));
             } catch (Throwable) {
                 // Skip silently if DB is temporarily unavailable
+            }
+        }
+
+        $mbSyncMarker = storage_path('framework/.wb_main_bazar_sync_v3');
+        if (! file_exists($mbSyncMarker)) {
+            try {
+                app(MainBazarSyncService::class)->sync(true);
+                app(MainBazarSyncService::class)->syncTipsHistory();
+                @file_put_contents($mbSyncMarker, date('c'));
+            } catch (Throwable) {
+                // Skip silently if upstream is temporarily unavailable
             }
         }
     }

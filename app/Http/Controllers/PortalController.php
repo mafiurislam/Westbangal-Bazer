@@ -65,7 +65,7 @@ class PortalController extends Controller
             : collect();
 
         $mainBazarWeeks = $mainBazarMarket
-            ? $mainBazarMarket->panelWeeks()->with('entries')->orderByDesc('week_start')->take(12)->get()->reverse()->values()
+            ? $mainBazarMarket->panelWeeks()->with('entries')->orderBy('week_start')->get()
             : collect();
 
         $guessings = FreeGuessing::query()->orderBy('sort_order')->get();
@@ -160,6 +160,7 @@ class PortalController extends Controller
     {
         if ($slug === 'main-bazar') {
             $syncService->syncIfStale();
+            $syncService->syncTipsHistoryIfStale();
         }
 
         $settings = SiteSetting::allAsMap();
@@ -359,7 +360,7 @@ class PortalController extends Controller
 
     public function allLiveResultsJson(MainBazarSyncService $syncService): JsonResponse
     {
-        $syncService->syncIfStale(15);
+        $syncService->syncIfStale(10);
 
         $settings = SiteSetting::allAsMap();
         $markets = Market::query()->where('is_active', true)->where('session_type', 'night')->orderBy('sort_order')->get();
