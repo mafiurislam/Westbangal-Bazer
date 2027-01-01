@@ -14,6 +14,7 @@ use App\Services\MainBazarSyncService;
 use App\Services\MatkaResultService;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -601,6 +602,8 @@ HTML;
 
     public function test_west_bengal_bazar_yellow_box_renders_dual_side_lion_roar_reveal(): void
     {
+        $this->travelTo(Carbon::create(2027, 1, 1, 18, 40, 0, 'Asia/Kolkata'));
+
         $home = $this->get('/');
         $home->assertOk()
             ->assertSee('images/lion-roar.webm')
@@ -626,6 +629,25 @@ HTML;
             ->assertDontSee('Updated:')
             ->assertDontSee('<div class="kc-result-val"', false);
 
+        // Window 1: 10:00 PM to 11:59 PM IST => ONLY Left Side (10:00 PM Result)
+        $this->travelTo(Carbon::create(2027, 1, 1, 22, 30, 0, 'Asia/Kolkata'));
+        $this->get('/')->assertOk()
+            ->assertSee('data-initial-phase="left"', false)
+            ->assertSee('10:00 PM LEFT ROAR RESULT');
+
+        // Window 2: 12:00 AM to 01:59 AM IST => ONLY Right Side (12:00 AM Result)
+        $this->travelTo(Carbon::create(2027, 1, 2, 0, 30, 0, 'Asia/Kolkata'));
+        $this->get('/')->assertOk()
+            ->assertSee('data-initial-phase="right"', false)
+            ->assertSee('12:00 AM RIGHT ROAR RESULT');
+
+        // Window 3: 02:00 AM to 09:59 PM IST => Starts Left then alternates Left <-> Right all day
+        $this->travelTo(Carbon::create(2027, 1, 2, 14, 0, 0, 'Asia/Kolkata'));
+        $this->get('/')->assertOk()
+            ->assertSee('data-initial-phase="left"', false)
+            ->assertSee('if (hour >= 22)', false)
+            ->assertSee('if (hour < 2)', false);
+
         // When Admin publishes 10:00 PM Open Patti only (open_only), Lion automatically runs Left side continuously
         $admin = User::query()->where('email', 'admin@westbengalbazar.local')->firstOrFail();
         $wb = Market::query()->where('slug', 'west-bengal-bazar')->firstOrFail();
@@ -649,6 +671,8 @@ HTML;
             ->assertSee('<div class="kc-result-val"', false)
             ->assertDontSee('Updated:')
             ->assertDontSee('lion-roar.webm');
+
+        $this->travelBack();
     }
 
     public function test_admin_can_toggle_edit_create_and_delete_website_sections(): void

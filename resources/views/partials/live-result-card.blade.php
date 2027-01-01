@@ -21,7 +21,12 @@
                     : '?');
 
             $lionMode = $settings['wb_lion_mode'] ?? \App\Models\SiteSetting::getValue('wb_lion_mode', 'auto');
-            $initialPhase = $lionMode === 'right' ? 'right' : 'left';
+            $istHour = (int) now('Asia/Kolkata')->format('G');
+            $initialPhase = match ($lionMode) {
+                'right' => 'right',
+                'left', 'alternate' => 'left',
+                default => $istHour < 2 ? 'right' : 'left',
+            };
 
             $waveItems = [
                 ['patti' => $openPatti, 'ank' => $openAnk],
@@ -134,11 +139,12 @@
                             const h = new Intl.DateTimeFormat('en-GB', {
                                 timeZone: 'Asia/Kolkata',
                                 hour: '2-digit',
-                                hour12: false
+                                hour12: false,
+                                hourCycle: 'h23'
                             }).format(new Date());
-                            return parseInt(h, 10);
+                            return (parseInt(h, 10) || 0) % 24;
                         } catch (e) {
-                            return new Date().getHours();
+                            return new Date().getHours() % 24;
                         }
                     }
 
@@ -152,7 +158,16 @@
                         const lionMode = stage.getAttribute('data-lion-mode') || 'auto';
                         const hasClose = stage.getAttribute('data-has-close') === '1';
                         const isOpenOnly = stage.getAttribute('data-is-open-only') === '1';
-                        let phase = stage.getAttribute('data-initial-phase') === 'right' ? 'right' : 'left';
+
+                        const resolveInitialPhase = () => {
+                            if (lionMode === 'left' || lionMode === 'alternate') return 'left';
+                            if (lionMode === 'right') return 'right';
+                            const hour = getIstHour();
+                            if (hour < 2) return 'right';
+                            return 'left';
+                        };
+
+                        let phase = resolveInitialPhase();
                         let roarTriggered = false;
                         let fallbackTimer = null;
                         let swipeTimer = null;
@@ -162,8 +177,22 @@
                         const resolveAutoPhase = (currentPhase) => {
                             if (lionMode === 'left') return 'left';
                             if (lionMode === 'right') return 'right';
-                            // Daily 2-result sequence:
-                            // 1st => 10:00 PM (Left Lion Roar), then if 12:00 AM Close is set => 2nd => 12:00 AM (Right Lion Roar)
+                            if (lionMode === 'alternate') {
+                                if (isOpenOnly || !hasClose) return 'left';
+                                return currentPhase === 'left' ? 'right' : 'left';
+                            }
+
+                            // Daily IST Schedule (auto):
+                            // 10:00 PM - 11:59 PM (hour >= 22): Left Side ONLY (10:00 PM Result)
+                            // 12:00 AM - 01:59 AM (hour < 2):   Right Side ONLY (12:00 AM Result)
+                            // 02:00 AM - 09:59 PM (2..21):      Alternate Left (10 PM) <-> Right (12 AM) all day
+                            const hour = getIstHour();
+                            if (hour >= 22) {
+                                return 'left';
+                            }
+                            if (hour < 2) {
+                                return 'right';
+                            }
                             if (isOpenOnly || !hasClose) {
                                 return 'left';
                             }
