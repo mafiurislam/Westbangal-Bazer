@@ -135,13 +135,10 @@
     </div>
 
     <div class="kc-result-meta">
-        <span class="wb-time-green">{{ $market->open_time }} - {{ $market->close_time }}</span>
+        <span class="wb-time-green">{{ $market->slug === 'west-bengal-bazar' ? '10:00 PM - 12:00 AM' : ($market->open_time . ' - ' . $market->close_time) }}</span>
         @if ($market->final_ank !== null && $market->final_ank !== '')
             <span data-live-ank class="kc-final-ank-pill" style="font-size:0.72rem; padding:2px 9px;">Final Ank: {{ $market->final_ank }}</span>
         @endif
-        <span data-live-updated style="color:#334155;">
-            Updated: {{ optional($market->last_result_at)->format('d M Y, h:i A') ?? now()->format('d M Y, h:i A') }}
-        </span>
     </div>
 </div>
 

@@ -72,7 +72,7 @@ class DatabaseSeeder extends Seeder
                 'session_type' => 'night',
                 'days_per_week' => 5,
                 'open_time' => '10:00 PM',
-                'close_time' => '12:10 AM',
+                'close_time' => '12:00 AM',
                 'open_patti' => '189',
                 'jodi' => '84',
                 'close_patti' => '130',

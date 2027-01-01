@@ -114,6 +114,16 @@ class AppServiceProvider extends ServiceProvider
             }
         }
 
+        $closeTimeMarker = storage_path('framework/.wb_close_time_v1');
+        if (! app()->runningUnitTests() && ! file_exists($closeTimeMarker)) {
+            try {
+                Artisan::call('migrate', ['--force' => true]);
+                @file_put_contents($closeTimeMarker, date('c'));
+            } catch (Throwable) {
+                // Skip silently if DB is temporarily unavailable
+            }
+        }
+
         $kcAllMarker = storage_path('framework/.wb_kc_all_sync_v5');
         if (! app()->runningUnitTests() && ! file_exists($kcAllMarker)) {
             try {

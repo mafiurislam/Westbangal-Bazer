@@ -615,9 +615,12 @@ HTML;
             ->assertSee('data-close-patti="130"', false)
             ->assertSee('data-close-ank="4"', false);
 
-        // West Bengal Bazar Panel Chart yellow box must NOT render static kc-result-val above Refresh button
+        // West Bengal Bazar Panel Chart yellow box must NOT render static kc-result-val or Updated date
         $this->get('/panel-chart-record/west-bengal-bazar')->assertOk()
             ->assertSee('data-wb-roar-stage', false)
+            ->assertSee('10:00 PM - 12:00 AM')
+            ->assertSee('Final Ank:')
+            ->assertDontSee('Updated:')
             ->assertDontSee('<div class="kc-result-val"', false);
 
         // When Admin publishes 10:00 PM Open Patti only (open_only), Lion automatically runs Left side continuously
@@ -638,9 +641,10 @@ HTML;
             ->assertSee('data-open-patti="245"', false)
             ->assertSee('data-open-ank="1"', false);
 
-        // Other markets like Main Bazar still use the standard kc-result-val and not the Lion Roar stage
+        // Other markets like Main Bazar still use the standard kc-result-val, no Lion Roar, and no Updated date
         $this->get('/panel-chart-record/main-bazar')->assertOk()
             ->assertSee('<div class="kc-result-val"', false)
+            ->assertDontSee('Updated:')
             ->assertDontSee('lion-roar.webm');
     }
 

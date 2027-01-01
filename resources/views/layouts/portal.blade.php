@@ -134,7 +134,6 @@
                 let changed = false;
                 document.querySelectorAll('[data-market-slug="' + slug + '"]').forEach(card => {
                     const numEl = card.querySelector('[data-live-number]');
-                    const timeEl = card.querySelector('[data-live-updated]');
                     const ankEl = card.querySelector('[data-live-ank]');
                     const prevFormatted = card.getAttribute('data-live-formatted');
                     if (prevFormatted && prevFormatted !== data.formatted_result) {
@@ -148,9 +147,6 @@
                         numEl.textContent = data.formatted_result;
                         numEl.style.transform = 'scale(1.08)';
                         setTimeout(() => numEl.style.transform = 'scale(1)', 240);
-                    }
-                    if (timeEl && data.updated_at) {
-                        timeEl.textContent = 'Updated: ' + data.updated_at;
                     }
                     if (ankEl && data.final_ank !== undefined && data.final_ank !== null) {
                         ankEl.textContent = 'Final Ank: ' + data.final_ank;
@@ -194,14 +190,10 @@
                     const slug = card.getAttribute('data-market-slug');
                     if (map[slug]) {
                         const num = card.querySelector('[data-live-number]');
-                        const upd = card.querySelector('[data-live-updated]');
                         if (num) {
                             num.textContent = map[slug].formatted_result;
                             num.style.transform = 'scale(1.08)';
                             setTimeout(() => num.style.transform = 'scale(1)', 240);
-                        }
-                        if (upd && map[slug].updated_at) {
-                            upd.textContent = 'Updated: ' + map[slug].updated_at;
                         }
                     }
                 });
@@ -257,7 +249,6 @@
                         const slug = el.getAttribute('data-market-slug');
                         if (map[slug]) {
                             const num = el.querySelector('[data-live-number]');
-                            const upd = el.querySelector('[data-live-updated]');
                             const ank = el.querySelector('[data-live-ank]');
                             const prevFormatted = el.getAttribute('data-live-formatted');
                             if (prevFormatted && prevFormatted !== map[slug].formatted_result) {
@@ -268,9 +259,6 @@
                                 num.textContent = map[slug].formatted_result;
                                 num.style.transform = 'scale(1.1)';
                                 setTimeout(() => num.style.transform = 'scale(1)', 300);
-                            }
-                            if (upd && map[slug].updated_at) {
-                                upd.textContent = 'Updated: ' + map[slug].updated_at;
                             }
                             if (ank && map[slug].final_ank !== undefined && map[slug].final_ank !== null) {
                                 ank.textContent = 'Final Ank: ' + map[slug].final_ank;
