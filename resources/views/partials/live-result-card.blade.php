@@ -65,18 +65,10 @@
                 </div>
             </div>
 
-            {{-- 2. Underlined Daily Date + Interactive 10 PM / 12 AM Switch --}}
+            {{-- 2. Underlined Daily Date --}}
             <div class="wb-date-band">
                 <div class="wb-roar-date-line">
                     ({{ strtoupper(now('Asia/Kolkata')->format('l, d F Y')) }})
-                </div>
-                <div class="wb-roar-phase-pills">
-                    <button type="button" class="wb-phase-btn {{ $initialPhase === 'left' ? 'active' : '' }}" data-phase-btn="left">
-                        🦁 10:00 PM (Left Roar)
-                    </button>
-                    <button type="button" class="wb-phase-btn {{ $initialPhase === 'right' ? 'active' : '' }}" data-phase-btn="right">
-                        🦁 12:00 AM (Right Roar)
-                    </button>
                 </div>
             </div>
 
@@ -165,15 +157,11 @@
                         const pattiEl = stage.querySelector('[data-roar-patti]');
                         const singleEl = stage.querySelector('[data-roar-single]');
                         const labelEl = stage.querySelector('[data-roar-label]');
-                        const card = stage.closest('[data-live-card]');
-                        const leftBtn = card ? card.querySelector('[data-phase-btn="left"]') : null;
-                        const rightBtn = card ? card.querySelector('[data-phase-btn="right"]') : null;
                         if (!lionVideo || !pattiEl || !singleEl) return;
 
                         const lionMode = stage.getAttribute('data-lion-mode') || 'auto';
                         const hasClose = stage.getAttribute('data-has-close') === '1';
                         const isOpenOnly = stage.getAttribute('data-is-open-only') === '1';
-                        let manualOverride = null;
                         let phase = stage.getAttribute('data-initial-phase') === 'right' ? 'right' : 'left';
                         let roarTriggered = false;
                         let fallbackTimer = null;
@@ -182,7 +170,6 @@
                         let cleanupTimer = null;
 
                         const resolveAutoPhase = (currentPhase) => {
-                            if (manualOverride) return manualOverride;
                             if (lionMode === 'left') return 'left';
                             if (lionMode === 'right') return 'right';
                             if (lionMode === 'alternate') return currentPhase === 'left' ? 'right' : 'left';
@@ -206,8 +193,6 @@
                             if (labelEl) {
                                 labelEl.textContent = isRight ? '12:00 AM RIGHT ROAR RESULT' : '10:00 PM LEFT ROAR RESULT';
                             }
-                            if (leftBtn) leftBtn.classList.toggle('active', !isRight);
-                            if (rightBtn) rightBtn.classList.toggle('active', isRight);
                         };
 
                         const fireRoarPeak = () => {
@@ -254,10 +239,7 @@
                             cleanupTimer = setTimeout(() => stage.classList.remove('is-swiping'), 700);
                         };
 
-                        const playSpecificPhase = (targetPhase, isManual) => {
-                            if (isManual) {
-                                manualOverride = targetPhase;
-                            }
+                        const playSpecificPhase = (targetPhase) => {
                             phase = targetPhase;
                             clearTimeout(swipeTimer);
                             clearTimeout(resetTimer);
@@ -278,11 +260,9 @@
                             }
                         });
 
-                        stage.addEventListener('click', () => playSpecificPhase(phase, false));
-                        if (leftBtn) leftBtn.addEventListener('click', (e) => { e.stopPropagation(); playSpecificPhase('left', true); });
-                        if (rightBtn) rightBtn.addEventListener('click', (e) => { e.stopPropagation(); playSpecificPhase('right', true); });
+                        stage.addEventListener('click', () => playSpecificPhase(phase));
 
-                        playSpecificPhase(phase, false);
+                        playSpecificPhase(phase);
                     });
                 })();
             </script>
