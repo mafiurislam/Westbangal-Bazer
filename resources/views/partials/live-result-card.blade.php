@@ -28,15 +28,24 @@
                 default => $istHour < 2 ? 'right' : 'left',
             };
 
-            $waveItems = [
-                ['patti' => $openPatti, 'ank' => $openAnk],
-                ['patti' => $hasClose ? $closePatti : $openPatti, 'ank' => $hasClose ? $closeAnk : $openAnk],
-                ['patti' => $openPatti, 'ank' => $openAnk],
-                ['patti' => $hasClose ? $closePatti : $openPatti, 'ank' => $hasClose ? $closeAnk : $openAnk],
-            ];
+            $showOnlyOpenWave = $lionMode === 'left' || ($lionMode === 'auto' && $istHour >= 22);
+            $showOnlyCloseWave = $lionMode === 'right' || ($lionMode === 'auto' && $istHour < 2);
+
+            if ($showOnlyOpenWave || (! $showOnlyCloseWave && ! $hasClose)) {
+                $waveItems = array_fill(0, 4, ['patti' => $openPatti, 'ank' => $openAnk]);
+            } elseif ($showOnlyCloseWave) {
+                $waveItems = array_fill(0, 4, ['patti' => $closePatti, 'ank' => $closeAnk]);
+            } else {
+                $waveItems = [
+                    ['patti' => $openPatti, 'ank' => $openAnk],
+                    ['patti' => $closePatti, 'ank' => $closeAnk],
+                    ['patti' => $openPatti, 'ank' => $openAnk],
+                    ['patti' => $closePatti, 'ank' => $closeAnk],
+                ];
+            }
         @endphp
 
-        <div class="wb-fatafat-shell">
+        <div class="wb-fatafat-shell" data-wb-fatafat-shell>
             {{-- 1. Top Animated LIVE Sine-Wave Ticker Strip (wbfatafat.online style) --}}
             <div class="wb-wave-strip">
                 <div class="wb-live-orb-badge">
@@ -48,9 +57,9 @@
                         @for ($dup = 0; $dup < 2; $dup++)
                             <div class="wb-wave-group">
                                 @foreach ($waveItems as $idx => $wItem)
-                                    <span class="wb-wave-current-item" style="--i:{{ $idx }};">
-                                        <span class="wb-wave-row-1">{{ $wItem['patti'] }}</span>
-                                        <span class="wb-wave-row-2">{{ $wItem['ank'] }}</span>
+                                    <span class="wb-wave-current-item" data-wave-idx="{{ $idx }}" style="--i:{{ $idx }};">
+                                        <span class="wb-wave-row-1" data-wave-patti>{{ $wItem['patti'] }}</span>
+                                        <span class="wb-wave-row-2" data-wave-ank>{{ $wItem['ank'] }}</span>
                                     </span>
                                     <span class="wb-wave-sep" style="--i:{{ $idx }};">&bull;</span>
                                 @endforeach
@@ -62,7 +71,7 @@
 
             {{-- 2. Underlined Daily Date --}}
             <div class="wb-date-band">
-                <div class="wb-roar-date-line">
+                <div class="wb-roar-date-line" data-wb-ist-date>
                     ({{ strtoupper(now('Asia/Kolkata')->format('l, d F Y')) }})
                 </div>
             </div>
@@ -148,7 +157,31 @@
                         }
                     }
 
+                    function getScheduleWindow(hour) {
+                        if (hour >= 22) return 'night_open';     // 10:00 PM - 11:59 PM => Only 10:00 PM Left
+                        if (hour < 2) return 'midnight_close';   // 12:00 AM - 01:59 AM => Only 12:00 AM Right
+                        return 'day_alternate';                  // 02:00 AM - 09:59 PM => Alternate Left <-> Right
+                    }
+
+                    function formatIstDateLine() {
+                        try {
+                            const parts = new Intl.DateTimeFormat('en-GB', {
+                                timeZone: 'Asia/Kolkata',
+                                weekday: 'long',
+                                day: '2-digit',
+                                month: 'long',
+                                year: 'numeric'
+                            }).formatToParts(new Date());
+                            const get = (t) => (parts.find(p => p.type === t) || {}).value || '';
+                            return '(' + (get('weekday') + ', ' + get('day') + ' ' + get('month') + ' ' + get('year')).toUpperCase() + ')';
+                        } catch (e) {
+                            return null;
+                        }
+                    }
+
                     document.querySelectorAll('[data-wb-roar-stage]').forEach(stage => {
+                        const shell = stage.closest('[data-wb-fatafat-shell]');
+                        const dateEl = shell ? shell.querySelector('[data-wb-ist-date]') : null;
                         const lionVideo = stage.querySelector('[data-lion-video]');
                         const pattiEl = stage.querySelector('[data-roar-patti]');
                         const singleEl = stage.querySelector('[data-roar-single]');
@@ -156,17 +189,17 @@
                         if (!lionVideo || !pattiEl || !singleEl) return;
 
                         const lionMode = stage.getAttribute('data-lion-mode') || 'auto';
-                        const hasClose = stage.getAttribute('data-has-close') === '1';
-                        const isOpenOnly = stage.getAttribute('data-is-open-only') === '1';
+                        const getHasClose = () => stage.getAttribute('data-has-close') === '1';
+                        const getIsOpenOnly = () => stage.getAttribute('data-is-open-only') === '1';
 
                         const resolveInitialPhase = () => {
                             if (lionMode === 'left' || lionMode === 'alternate') return 'left';
                             if (lionMode === 'right') return 'right';
-                            const hour = getIstHour();
-                            if (hour < 2) return 'right';
-                            return 'left';
+                            const win = getScheduleWindow(getIstHour());
+                            return win === 'midnight_close' ? 'right' : 'left';
                         };
 
+                        let lastWindow = getScheduleWindow(getIstHour());
                         let phase = resolveInitialPhase();
                         let roarTriggered = false;
                         let fallbackTimer = null;
@@ -174,11 +207,43 @@
                         let resetTimer = null;
                         let cleanupTimer = null;
 
+                        const syncWaveStrip = () => {
+                            if (!shell) return;
+                            const openP = stage.getAttribute('data-open-patti') || '...';
+                            const openA = stage.getAttribute('data-open-ank') || '-';
+                            const closeP = stage.getAttribute('data-close-patti') || 'WAIT';
+                            const closeA = stage.getAttribute('data-close-ank') || '?';
+                            const hasClose = getHasClose();
+                            const win = getScheduleWindow(getIstHour());
+
+                            const onlyOpen = lionMode === 'left' || (lionMode === 'auto' && win === 'night_open');
+                            const onlyClose = lionMode === 'right' || (lionMode === 'auto' && win === 'midnight_close');
+
+                            shell.querySelectorAll('[data-wave-idx]').forEach(item => {
+                                const idx = parseInt(item.getAttribute('data-wave-idx') || '0', 10);
+                                const pEl = item.querySelector('[data-wave-patti]');
+                                const aEl = item.querySelector('[data-wave-ank]');
+                                if (!pEl || !aEl) return;
+
+                                if (onlyOpen || (!onlyClose && !hasClose)) {
+                                    pEl.textContent = openP;
+                                    aEl.textContent = openA;
+                                } else if (onlyClose) {
+                                    pEl.textContent = closeP;
+                                    aEl.textContent = closeA;
+                                } else {
+                                    const useClose = idx % 2 === 1;
+                                    pEl.textContent = useClose ? closeP : openP;
+                                    aEl.textContent = useClose ? closeA : openA;
+                                }
+                            });
+                        };
+
                         const resolveAutoPhase = (currentPhase) => {
                             if (lionMode === 'left') return 'left';
                             if (lionMode === 'right') return 'right';
                             if (lionMode === 'alternate') {
-                                if (isOpenOnly || !hasClose) return 'left';
+                                if (getIsOpenOnly() || !getHasClose()) return 'left';
                                 return currentPhase === 'left' ? 'right' : 'left';
                             }
 
@@ -193,7 +258,7 @@
                             if (hour < 2) {
                                 return 'right';
                             }
-                            if (isOpenOnly || !hasClose) {
+                            if (getIsOpenOnly() || !getHasClose()) {
                                 return 'left';
                             }
                             return currentPhase === 'left' ? 'right' : 'left';
@@ -217,8 +282,8 @@
                             void stage.offsetWidth;
                             stage.classList.add('is-roar-peak');
                             clearTimeout(swipeTimer);
-                            // Keep result visible ~2.2s, then lightning sweep & continue roaring
-                            swipeTimer = setTimeout(triggerSwipeLoop, 2200);
+                            // Keep result clearly readable for 2.6s, then sweep & continue roaring
+                            swipeTimer = setTimeout(triggerSwipeLoop, 2600);
                         };
 
                         const resetVideoBehindCurtain = () => {
@@ -227,6 +292,7 @@
                             clearTimeout(swipeTimer);
                             stage.classList.remove('is-roar-peak');
                             applyPhaseContent();
+                            syncWaveStrip();
                             try {
                                 lionVideo.currentTime = 0;
                                 const p = lionVideo.play();
@@ -236,10 +302,10 @@
                             } catch (e) {
                                 fireRoarPeak();
                             }
-                            fallbackTimer = setTimeout(fireRoarPeak, 2300);
+                            fallbackTimer = setTimeout(fireRoarPeak, 2200);
                         };
 
-                        const triggerSwipeLoop = () => {
+                        const triggerSwipeLoop = (forcedPhase = null) => {
                             clearTimeout(swipeTimer);
                             clearTimeout(resetTimer);
                             clearTimeout(cleanupTimer);
@@ -247,7 +313,7 @@
                             void stage.offsetWidth;
                             stage.classList.add('is-swiping');
                             resetTimer = setTimeout(() => {
-                                phase = resolveAutoPhase(phase);
+                                phase = forcedPhase || resolveAutoPhase(phase);
                                 resetVideoBehindCurtain();
                             }, 330);
                             cleanupTimer = setTimeout(() => stage.classList.remove('is-swiping'), 700);
@@ -263,7 +329,7 @@
                         };
 
                         lionVideo.addEventListener('timeupdate', () => {
-                            if (!roarTriggered && lionVideo.currentTime >= 1.75) {
+                            if (!roarTriggered && lionVideo.currentTime >= 1.65) {
                                 fireRoarPeak();
                             }
                         });
@@ -274,7 +340,62 @@
                             }
                         });
 
-                        stage.addEventListener('click', () => playSpecificPhase(phase));
+                        stage.addEventListener('click', () => {
+                            const win = getScheduleWindow(getIstHour());
+                            const clickPhase = (lionMode === 'auto' && win !== 'day_alternate') ? resolveInitialPhase() : phase;
+                            playSpecificPhase(clickPhase);
+                        });
+
+                        // Real-time IST boundary watcher (10:00 PM / 12:00 AM / 02:00 AM + midnight date rollover)
+                        setInterval(() => {
+                            if (dateEl) {
+                                const formattedDate = formatIstDateLine();
+                                if (formattedDate && dateEl.textContent.trim() !== formattedDate) {
+                                    dateEl.textContent = formattedDate;
+                                }
+                            }
+                            const currentWindow = getScheduleWindow(getIstHour());
+                            if (currentWindow !== lastWindow) {
+                                lastWindow = currentWindow;
+                                syncWaveStrip();
+                                if (lionMode === 'auto') {
+                                    triggerSwipeLoop(resolveInitialPhase());
+                                }
+                            }
+                        }, 2000);
+
+                        document.addEventListener('visibilitychange', () => {
+                            if (!document.hidden) {
+                                const currentWindow = getScheduleWindow(getIstHour());
+                                lastWindow = currentWindow;
+                                syncWaveStrip();
+                                if (lionMode === 'auto' && currentWindow !== 'day_alternate') {
+                                    playSpecificPhase(resolveInitialPhase());
+                                }
+                            }
+                        });
+
+                        // Smooth in-place update when Admin publishes 10 PM / 12 AM result or user clicks Refresh
+                        stage.addEventListener('wb:market-updated', (evt) => {
+                            const d = evt.detail || {};
+                            const isHoliday = d.live_status === 'holiday';
+                            const isLoading = d.live_status === 'loading' || !d.open_patti;
+                            const openP = isHoliday ? '***' : (isLoading ? '...' : d.open_patti);
+                            const openA = isHoliday ? '*' : (isLoading ? '-' : (d.open_ank ?? '-'));
+                            const hasC = !isHoliday && !!d.close_patti && d.close_patti !== '***';
+                            const closeP = isHoliday ? '***' : (hasC ? d.close_patti : 'WAIT');
+                            const closeA = isHoliday ? '*' : (hasC ? (d.close_ank ?? '-') : '?');
+
+                            stage.setAttribute('data-open-patti', openP);
+                            stage.setAttribute('data-open-ank', openA);
+                            stage.setAttribute('data-close-patti', closeP);
+                            stage.setAttribute('data-close-ank', closeA);
+                            stage.setAttribute('data-has-close', hasC ? '1' : '0');
+                            stage.setAttribute('data-is-open-only', d.live_status === 'open_only' ? '1' : '0');
+
+                            syncWaveStrip();
+                            playSpecificPhase(resolveInitialPhase());
+                        });
 
                         playSpecificPhase(phase);
                     });

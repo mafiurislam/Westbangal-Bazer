@@ -52,7 +52,10 @@
             </div>
 
             <div>
-                <label style="font-size:0.8rem; font-weight:700;">🌑 12:00 AM Result — Close Patti (Right Lion)</label>
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+                    <label style="font-size:0.8rem; font-weight:700;">🌑 12:00 AM Result — Close Patti (Right Lion)</label>
+                    <button type="button" onclick="document.getElementById('wbPubClose').value=''; wbPreviewFormula();" style="background:none; border:none; color:#dc2626; font-size:0.72rem; font-weight:800; cursor:pointer; padding:0;">Clear</button>
+                </div>
                 <input type="text" name="close_patti" id="wbPubClose" value="{{ $wbMarket->close_patti !== '***' ? $wbMarket->close_patti : '' }}" maxlength="3" placeholder="e.g. 130 (blank = 10 PM only)" class="adm-input" oninput="wbPreviewFormula()">
             </div>
 

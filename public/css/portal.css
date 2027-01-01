@@ -1858,7 +1858,9 @@ a {
 }
 
 .wb-roar-stage.is-right-phase {
-    background: radial-gradient(circle at 70% 55%, #ffffff 0%, #dbeafe 58%, #bfdbfe 100%);
+    background: radial-gradient(circle at 70% 55%, #ffffff 0%, #fee2e2 52%, #fecaca 100%);
+    border-top-color: #fca5a5;
+    border-bottom-color: #f87171;
 }
 
 .wb-roar-time-tag {
@@ -1868,10 +1870,18 @@ a {
     font-size: 11px;
     font-weight: 900;
     letter-spacing: 0.06em;
-    padding: 3px 14px;
+    padding: 4px 15px;
     border-radius: 999px;
     margin-bottom: 6px;
     text-transform: uppercase;
+    box-shadow: 0 3px 10px rgba(30, 58, 138, 0.25);
+    transition: background 0.3s ease, box-shadow 0.3s ease;
+}
+
+.wb-roar-stage.is-right-phase .wb-roar-time-tag {
+    background: linear-gradient(90deg, #991b1b, #dc2626);
+    color: #fde047;
+    box-shadow: 0 3px 10px rgba(153, 27, 27, 0.28);
 }
 
 .wb-roar-layout {

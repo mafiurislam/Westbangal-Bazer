@@ -629,24 +629,40 @@ HTML;
             ->assertDontSee('Updated:')
             ->assertDontSee('<div class="kc-result-val"', false);
 
-        // Window 1: 10:00 PM to 11:59 PM IST => ONLY Left Side (10:00 PM Result)
+        // Window 1: 10:00 PM to 11:59 PM IST => ONLY Left Side (10:00 PM Result) + Open wave strip
         $this->travelTo(Carbon::create(2027, 1, 1, 22, 30, 0, 'Asia/Kolkata'));
         $this->get('/')->assertOk()
             ->assertSee('data-initial-phase="left"', false)
-            ->assertSee('10:00 PM LEFT ROAR RESULT');
+            ->assertSee('10:00 PM LEFT ROAR RESULT')
+            ->assertSee('<span class="wb-wave-row-1" data-wave-patti>189</span>', false)
+            ->assertDontSee('<span class="wb-wave-row-1" data-wave-patti>130</span>', false);
 
-        // Window 2: 12:00 AM to 01:59 AM IST => ONLY Right Side (12:00 AM Result)
+        // Window 2: 12:00 AM to 01:59 AM IST => ONLY Right Side (12:00 AM Result) + Close wave strip
         $this->travelTo(Carbon::create(2027, 1, 2, 0, 30, 0, 'Asia/Kolkata'));
         $this->get('/')->assertOk()
             ->assertSee('data-initial-phase="right"', false)
-            ->assertSee('12:00 AM RIGHT ROAR RESULT');
+            ->assertSee('12:00 AM RIGHT ROAR RESULT')
+            ->assertSee('<span class="wb-wave-row-1" data-wave-patti>130</span>', false)
+            ->assertDontSee('<span class="wb-wave-row-1" data-wave-patti>189</span>', false);
 
         // Window 3: 02:00 AM to 09:59 PM IST => Starts Left then alternates Left <-> Right all day
         $this->travelTo(Carbon::create(2027, 1, 2, 14, 0, 0, 'Asia/Kolkata'));
         $this->get('/')->assertOk()
             ->assertSee('data-initial-phase="left"', false)
+            ->assertSee('<span class="wb-wave-row-1" data-wave-patti>189</span>', false)
+            ->assertSee('<span class="wb-wave-row-1" data-wave-patti>130</span>', false)
             ->assertSee('if (hour >= 22)', false)
             ->assertSee('if (hour < 2)', false);
+
+        // Live API includes open_patti/open_ank and close_patti/close_ank for seamless in-place Lion updates
+        $this->getJson('/api/live-result/west-bengal-bazar')->assertOk()
+            ->assertJsonFragment([
+                'slug' => 'west-bengal-bazar',
+                'open_patti' => '189',
+                'open_ank' => '8',
+                'close_patti' => '130',
+                'close_ank' => '4',
+            ]);
 
         // When Admin publishes 10:00 PM Open Patti only (open_only), Lion automatically runs Left side continuously
         $admin = User::query()->where('email', 'admin@westbengalbazar.local')->firstOrFail();
