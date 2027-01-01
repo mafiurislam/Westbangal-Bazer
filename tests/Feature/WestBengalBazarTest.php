@@ -622,9 +622,13 @@ HTML;
             ->assertSee('data-close-patti="130"', false)
             ->assertSee('data-close-ank="4"', false)
             ->assertSee('data-dual-open-patti>189</span>', false)
+            ->assertSee('wb-hero-eq', false)
             ->assertSee('data-dual-open-ank>8</span>', false)
+            ->assertSee('data-dual-close-patti>130</span>', false)
             ->assertSee('data-dual-close-ank>4</span>', false)
-            ->assertSee('data-dual-close-patti>130</span>', false);
+            ->assertSee('wb-mouth-waves', false)
+            ->assertSee('wb-mouth-arcs', false)
+            ->assertSee('data-roar-sound-btn', false);
 
         // West Bengal Bazar Panel Chart yellow box must NOT render static kc-result-val or Updated date
         $this->get('/panel-chart-record/west-bengal-bazar')->assertOk()

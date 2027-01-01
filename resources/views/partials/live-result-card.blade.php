@@ -99,16 +99,21 @@
                  data-open-ank="{{ $openAnk }}"
                  data-close-patti="{{ $closePatti }}"
                  data-close-ank="{{ $closeAnk }}"
-                 title="Tap to replay lion roar">
+                 title="Tap to replay lion roar & sound effect">
                 <div class="wb-roar-swipe-overlay" aria-hidden="true"></div>
-                <div class="wb-roar-time-tag" data-roar-label>
-                    @if ($stageMode === 'dual_both')
-                        10:00 PM LEFT &bull; 12:00 AM RIGHT LIVE ROAR
-                    @elseif ($stageMode === 'single_right')
-                        12:00 AM RIGHT ROAR RESULT
-                    @else
-                        10:00 PM LEFT ROAR RESULT
-                    @endif
+                <div class="wb-roar-topbar">
+                    <div class="wb-roar-time-tag" data-roar-label>
+                        @if ($stageMode === 'dual_both')
+                            10:00 PM LEFT &bull; 12:00 AM RIGHT LIVE ROAR
+                        @elseif ($stageMode === 'single_right')
+                            12:00 AM RIGHT ROAR RESULT
+                        @else
+                            10:00 PM LEFT ROAR RESULT
+                        @endif
+                    </div>
+                    <button type="button" class="wb-roar-sound-btn" data-roar-sound-btn aria-label="Toggle Lion Roar Sound">
+                        🔇 Tap Sound
+                    </button>
                 </div>
 
                 {{-- Single Lion Layout (10:00 PM - 11:59 PM Left Only or Admin override) --}}
@@ -117,57 +122,78 @@
                         <video class="wb-lion-video" data-lion-video="single" autoplay muted playsinline preload="auto" aria-label="Roaring Lion">
                             <source src="{{ asset('images/lion-roar.webm') }}" type="video/webm">
                         </video>
+                        <div class="wb-roar-waves wb-mouth-waves" aria-hidden="true">
+                            <span class="wb-roar-ring r1"></span>
+                            <span class="wb-roar-ring r2"></span>
+                            <span class="wb-roar-ring r3"></span>
+                        </div>
+                        <svg class="wb-roar-arcs wb-mouth-arcs" viewBox="0 0 44 44" fill="none" aria-hidden="true">
+                            <path d="M6 12 Q16 22 6 32" stroke="#2563eb" stroke-width="3.5" stroke-linecap="round" />
+                            <path d="M16 7 Q29 22 16 37" stroke="#f59e0b" stroke-width="3" stroke-linecap="round" />
+                            <path d="M26 3 Q41 22 26 41" stroke="#dc2626" stroke-width="2.5" stroke-linecap="round" />
+                        </svg>
                     </div>
 
-                    <div class="wb-roar-waves" aria-hidden="true">
-                        <span class="wb-roar-ring r1"></span>
-                        <span class="wb-roar-ring r2"></span>
-                        <span class="wb-roar-ring r3"></span>
-                    </div>
-
-                    <svg class="wb-roar-arcs" viewBox="0 0 44 44" fill="none" aria-hidden="true">
-                        <path d="M6 12 Q16 22 6 32" stroke="#2563eb" stroke-width="3.5" stroke-linecap="round" />
-                        <path d="M16 7 Q29 22 16 37" stroke="#f59e0b" stroke-width="3" stroke-linecap="round" />
-                        <path d="M26 3 Q41 22 26 41" stroke="#dc2626" stroke-width="2.5" stroke-linecap="round" />
-                    </svg>
-
-                    <div class="wb-roar-numbers">
+                    <div class="wb-roar-numbers wb-inline-result">
                         <span class="wb-hero-patti" data-roar-patti>{{ $stageMode === 'single_right' ? $closePatti : $openPatti }}</span>
+                        <span class="wb-hero-eq" aria-hidden="true">=</span>
                         <span class="wb-hero-single" data-roar-single>{{ $stageMode === 'single_right' ? $closeAnk : $openAnk }}</span>
                     </div>
                 </div>
 
-                {{-- Simultaneous Dual Lion Layout (12:00 AM onwards: Both Left 189 8 & Right 4 130 together) --}}
+                {{-- Simultaneous Dual Lion Layout (12:00 AM onwards: Both Left 189 = 8 & Right 130 = 4 together) --}}
                 <div class="wb-roar-dual-layout">
                     <div class="wb-dual-side wb-dual-left">
                         <div class="wb-lion-wrap wb-dual-lion-wrap">
                             <video class="wb-lion-video wb-lion-face-right" data-lion-video="left" autoplay muted playsinline preload="auto" aria-label="10 PM Left Roaring Lion">
                                 <source src="{{ asset('images/lion-roar.webm') }}" type="video/webm">
                             </video>
+                            <div class="wb-roar-waves wb-mouth-waves" aria-hidden="true">
+                                <span class="wb-roar-ring r1"></span>
+                                <span class="wb-roar-ring r2"></span>
+                                <span class="wb-roar-ring r3"></span>
+                            </div>
+                            <svg class="wb-roar-arcs wb-mouth-arcs" viewBox="0 0 44 44" fill="none" aria-hidden="true">
+                                <path d="M6 12 Q16 22 6 32" stroke="#2563eb" stroke-width="3.5" stroke-linecap="round" />
+                                <path d="M16 7 Q29 22 16 37" stroke="#f59e0b" stroke-width="3" stroke-linecap="round" />
+                                <path d="M26 3 Q41 22 26 41" stroke="#dc2626" stroke-width="2.5" stroke-linecap="round" />
+                            </svg>
                         </div>
                         <div class="wb-roar-numbers wb-dual-nums wb-dual-nums-left">
-                            <span class="wb-dual-subtag">10:00 PM</span>
-                            <div class="wb-dual-pair wb-dual-pair-left">
+                            <span class="wb-dual-subtag">10:00 PM LEFT</span>
+                            <div class="wb-dual-pair wb-inline-result">
                                 <span class="wb-hero-patti wb-dual-patti" data-dual-open-patti>{{ $openPatti }}</span>
+                                <span class="wb-hero-eq wb-dual-eq" aria-hidden="true">=</span>
                                 <span class="wb-hero-single wb-dual-ank" data-dual-open-ank>{{ $openAnk }}</span>
                             </div>
                         </div>
                     </div>
 
-                    <div class="wb-dual-divider" aria-hidden="true">-</div>
+                    <div class="wb-dual-divider" aria-hidden="true">&bull;</div>
 
                     <div class="wb-dual-side wb-dual-right">
                         <div class="wb-roar-numbers wb-dual-nums wb-dual-nums-right">
-                            <span class="wb-dual-subtag wb-dual-subtag-right">12:00 AM</span>
-                            <div class="wb-dual-pair wb-dual-pair-right">
-                                <span class="wb-hero-single wb-dual-ank" data-dual-close-ank>{{ $closeAnk }}</span>
+                            <span class="wb-dual-subtag wb-dual-subtag-right">12:00 AM RIGHT</span>
+                            <div class="wb-dual-pair wb-inline-result">
                                 <span class="wb-hero-patti wb-dual-patti" data-dual-close-patti>{{ $closePatti }}</span>
+                                <span class="wb-hero-eq wb-dual-eq" aria-hidden="true">=</span>
+                                <span class="wb-hero-single wb-dual-ank" data-dual-close-ank>{{ $closeAnk }}</span>
                             </div>
                         </div>
-                        <div class="wb-lion-wrap wb-dual-lion-wrap">
+                        <div class="wb-lion-wrap wb-dual-lion-wrap wb-lion-wrap-right">
                             <video class="wb-lion-video wb-lion-face-left" data-lion-video="right" autoplay muted playsinline preload="auto" aria-label="12 AM Right Roaring Lion">
                                 <source src="{{ asset('images/lion-roar.webm') }}" type="video/webm">
                             </video>
+                            <div class="wb-roar-waves wb-mouth-waves" aria-hidden="true">
+                                <span class="wb-roar-ring r1"></span>
+                                <span class="wb-roar-ring r2"></span>
+                                <span class="wb-roar-ring r3"></span>
+                            </div>
+                            <svg class="wb-roar-arcs wb-mouth-arcs" viewBox="0 0 44 44" fill="none" aria-hidden="true">
+                                <path d="M6 12 Q16 22 6 32" stroke="#dc2626" stroke-width="3.5" stroke-linecap="round" />
+                                <path d="M16 7 Q29 22 16 37" stroke="#f59e0b" stroke-width="3" stroke-linecap="round" />
+                                <path d="M26 3 Q41 22 26 41" stroke="#2563eb" stroke-width="2.5" stroke-linecap="round" />
+                            </svg>
                         </div>
                     </div>
                 </div>
@@ -228,6 +254,65 @@
                         }
                     }
 
+                    let roarAudioCtx = null;
+                    let soundEnabled = true;
+
+                    function unlockRoarAudio() {
+                        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                        if (!AudioCtx) return null;
+                        if (!roarAudioCtx) {
+                            roarAudioCtx = new AudioCtx();
+                        }
+                        if (roarAudioCtx.state === 'suspended') {
+                            roarAudioCtx.resume().catch(() => {});
+                        }
+                        return roarAudioCtx;
+                    }
+
+                    function playLionRoarSound() {
+                        if (!soundEnabled) return;
+                        try {
+                            const ctx = unlockRoarAudio();
+                            if (!ctx || ctx.state !== 'running') return;
+                            const now = ctx.currentTime;
+
+                            // Deep Lion Roar Resonant Growl + Breath Noise
+                            const osc = ctx.createOscillator();
+                            const sub = ctx.createOscillator();
+                            const gain = ctx.createGain();
+                            const filter = ctx.createBiquadFilter();
+
+                            osc.type = 'sawtooth';
+                            osc.frequency.setValueAtTime(118, now);
+                            osc.frequency.exponentialRampToValueAtTime(72, now + 0.45);
+                            osc.frequency.exponentialRampToValueAtTime(52, now + 0.92);
+
+                            sub.type = 'triangle';
+                            sub.frequency.setValueAtTime(64, now);
+                            sub.frequency.exponentialRampToValueAtTime(42, now + 0.9);
+
+                            filter.type = 'lowpass';
+                            filter.frequency.setValueAtTime(520, now);
+                            filter.frequency.exponentialRampToValueAtTime(220, now + 0.9);
+                            filter.Q.value = 4.2;
+
+                            gain.gain.setValueAtTime(0.001, now);
+                            gain.gain.linearRampToValueAtTime(0.16, now + 0.12);
+                            gain.gain.exponentialRampToValueAtTime(0.08, now + 0.55);
+                            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.95);
+
+                            osc.connect(filter);
+                            sub.connect(filter);
+                            filter.connect(gain);
+                            gain.connect(ctx.destination);
+
+                            osc.start(now);
+                            sub.start(now);
+                            osc.stop(now + 0.96);
+                            sub.stop(now + 0.96);
+                        } catch (e) {}
+                    }
+
                     document.querySelectorAll('[data-wb-roar-stage]').forEach(stage => {
                         const shell = stage.closest('[data-wb-fatafat-shell]');
                         const dateEl = shell ? shell.querySelector('[data-wb-ist-date]') : null;
@@ -241,7 +326,38 @@
                         const dualCloseAnkEl = stage.querySelector('[data-dual-close-ank]');
                         const dualClosePattiEl = stage.querySelector('[data-dual-close-patti]');
                         const labelEl = stage.querySelector('[data-roar-label]');
+                        const soundBtn = stage.querySelector('[data-roar-sound-btn]');
                         if (!singleVideo || !pattiEl || !singleEl) return;
+
+                        const updateSoundBtnUI = () => {
+                            if (!soundBtn) return;
+                            const unlocked = roarAudioCtx && roarAudioCtx.state === 'running';
+                            if (!soundEnabled) {
+                                soundBtn.textContent = '🔇 Muted';
+                            } else if (unlocked) {
+                                soundBtn.textContent = '🔊 Roar ON';
+                            } else {
+                                soundBtn.textContent = '🔊 Tap Sound';
+                            }
+                            soundBtn.classList.toggle('is-active', soundEnabled && !!unlocked);
+                        };
+
+                        if (soundBtn) {
+                            soundBtn.addEventListener('click', (e) => {
+                                e.stopPropagation();
+                                if (!soundEnabled) {
+                                    soundEnabled = true;
+                                    unlockRoarAudio();
+                                    playLionRoarSound();
+                                } else if (!roarAudioCtx || roarAudioCtx.state !== 'running') {
+                                    unlockRoarAudio();
+                                    playLionRoarSound();
+                                } else {
+                                    soundEnabled = false;
+                                }
+                                updateSoundBtnUI();
+                            });
+                        }
 
                         const lionMode = stage.getAttribute('data-lion-mode') || 'auto';
                         const getHasClose = () => stage.getAttribute('data-has-close') === '1';
@@ -345,6 +461,8 @@
                             stage.classList.remove('is-roar-peak');
                             void stage.offsetWidth;
                             stage.classList.add('is-roar-peak');
+                            playLionRoarSound();
+                            updateSoundBtnUI();
                             clearTimeout(swipeTimer);
                             swipeTimer = setTimeout(triggerSwipeLoop, 2800);
                         };
@@ -417,7 +535,11 @@
                             });
                         });
 
-                        stage.addEventListener('click', replayStage);
+                        stage.addEventListener('click', () => {
+                            unlockRoarAudio();
+                            updateSoundBtnUI();
+                            replayStage();
+                        });
 
                         // Real-time IST boundary watcher (10:00 PM single_left <-> 12:00 AM dual_both + midnight date)
                         setInterval(() => {
