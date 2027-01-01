@@ -168,7 +168,7 @@ class DashboardController extends Controller
             'close_patti' => ['nullable', 'regex:/^\d{3}$/'],
             'jodi_override' => ['nullable', 'regex:/^(\d{1,2}|\*\*)$/'],
             'color_mode' => ['required', 'in:auto,red,black,green'],
-            'wb_lion_mode' => ['nullable', 'in:auto,left,right,alternate'],
+            'wb_lion_mode' => ['nullable', 'in:auto,left,right,both,alternate'],
             'is_holiday' => ['nullable', 'boolean'],
             'mark_live' => ['nullable', 'boolean'],
         ]);

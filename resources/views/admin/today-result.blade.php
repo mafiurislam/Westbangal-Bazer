@@ -68,10 +68,10 @@
                 <label style="font-size:0.8rem; font-weight:700;">🦁 Lion Roar Side Mode</label>
                 <select name="wb_lion_mode" class="adm-select">
                     @php $lionMode = $settings['wb_lion_mode'] ?? 'auto'; @endphp
-                    <option value="auto" {{ $lionMode === 'auto' ? 'selected' : '' }}>Auto Schedule (10 PM–12 AM Left • 12 AM–2 AM Right • 2 AM–10 PM Alternate)</option>
-                    <option value="left" {{ $lionMode === 'left' ? 'selected' : '' }}>Left Only (10:00 PM)</option>
-                    <option value="right" {{ $lionMode === 'right' ? 'selected' : '' }}>Right Only (12:00 AM)</option>
-                    <option value="alternate" {{ $lionMode === 'alternate' ? 'selected' : '' }}>Alternate Left ↔ Right</option>
+                    <option value="auto" {{ $lionMode === 'auto' ? 'selected' : '' }}>Auto Schedule (10 PM Left Only → 12 AM Both Lions Together)</option>
+                    <option value="left" {{ $lionMode === 'left' ? 'selected' : '' }}>Left Only (10:00 PM Single Lion)</option>
+                    <option value="right" {{ $lionMode === 'right' ? 'selected' : '' }}>Right Only (12:00 AM Single Lion)</option>
+                    <option value="both" {{ in_array($lionMode, ['both', 'alternate'], true) ? 'selected' : '' }}>Both Lions Together (Left + Right)</option>
                 </select>
             </div>
 

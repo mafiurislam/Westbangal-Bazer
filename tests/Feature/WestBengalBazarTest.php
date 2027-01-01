@@ -614,12 +614,17 @@ HTML;
             ->assertDontSee('10:00 PM (Left Roar)')
             ->assertDontSee('12:00 AM (Right Roar)')
             ->assertSee('data-wb-roar-stage', false)
-            ->assertSee('data-initial-phase="left"', false)
+            ->assertSee('data-stage-mode="dual_both"', false)
+            ->assertSee('data-initial-phase="both"', false)
             ->assertSee('data-has-close="1"', false)
             ->assertSee('data-open-patti="189"', false)
             ->assertSee('data-open-ank="8"', false)
             ->assertSee('data-close-patti="130"', false)
-            ->assertSee('data-close-ank="4"', false);
+            ->assertSee('data-close-ank="4"', false)
+            ->assertSee('data-dual-open-patti>189</span>', false)
+            ->assertSee('data-dual-open-ank>8</span>', false)
+            ->assertSee('data-dual-close-ank>4</span>', false)
+            ->assertSee('data-dual-close-patti>130</span>', false);
 
         // West Bengal Bazar Panel Chart yellow box must NOT render static kc-result-val or Updated date
         $this->get('/panel-chart-record/west-bengal-bazar')->assertOk()
@@ -629,30 +634,31 @@ HTML;
             ->assertDontSee('Updated:')
             ->assertDontSee('<div class="kc-result-val"', false);
 
-        // Window 1: 10:00 PM to 11:59 PM IST => ONLY Left Side (10:00 PM Result) + Open wave strip
+        // Window 1: 10:00 PM to 11:59 PM IST => ONLY Single Left Lion (10:00 PM Result) + Open wave strip
         $this->travelTo(Carbon::create(2027, 1, 1, 22, 30, 0, 'Asia/Kolkata'));
         $this->get('/')->assertOk()
+            ->assertSee('data-stage-mode="single_left"', false)
             ->assertSee('data-initial-phase="left"', false)
             ->assertSee('10:00 PM LEFT ROAR RESULT')
             ->assertSee('<span class="wb-wave-row-1" data-wave-patti>189</span>', false)
             ->assertDontSee('<span class="wb-wave-row-1" data-wave-patti>130</span>', false);
 
-        // Window 2: 12:00 AM to 01:59 AM IST => ONLY Right Side (12:00 AM Result) + Close wave strip
+        // Window 2: 12:00 AM onwards (00:30 AM IST) => BOTH Left (189 8) & Right (4 130) Lions roar together at the same time
         $this->travelTo(Carbon::create(2027, 1, 2, 0, 30, 0, 'Asia/Kolkata'));
         $this->get('/')->assertOk()
-            ->assertSee('data-initial-phase="right"', false)
-            ->assertSee('12:00 AM RIGHT ROAR RESULT')
-            ->assertSee('<span class="wb-wave-row-1" data-wave-patti>130</span>', false)
-            ->assertDontSee('<span class="wb-wave-row-1" data-wave-patti>189</span>', false);
+            ->assertSee('data-stage-mode="dual_both"', false)
+            ->assertSee('data-initial-phase="both"', false)
+            ->assertSee('is-dual-mode', false)
+            ->assertSee('10:00 PM LEFT &bull; 12:00 AM RIGHT LIVE ROAR', false)
+            ->assertSee('<span class="wb-wave-row-1" data-wave-patti>189</span>', false)
+            ->assertSee('<span class="wb-wave-row-1" data-wave-patti>130</span>', false);
 
-        // Window 3: 02:00 AM to 09:59 PM IST => Starts Left then alternates Left <-> Right all day
+        // Window 3: All day until 09:59 PM IST (14:00 IST) => Both Lions stay active together until next 10:00 PM reset
         $this->travelTo(Carbon::create(2027, 1, 2, 14, 0, 0, 'Asia/Kolkata'));
         $this->get('/')->assertOk()
-            ->assertSee('data-initial-phase="left"', false)
-            ->assertSee('<span class="wb-wave-row-1" data-wave-patti>189</span>', false)
-            ->assertSee('<span class="wb-wave-row-1" data-wave-patti>130</span>', false)
+            ->assertSee('data-stage-mode="dual_both"', false)
             ->assertSee('if (hour >= 22)', false)
-            ->assertSee('if (hour < 2)', false);
+            ->assertSee('if (hour < 2 || (!getIsOpenOnly() && getHasClose()))', false);
 
         // Live API includes open_patti/open_ank and close_patti/close_ank for seamless in-place Lion updates
         $this->getJson('/api/live-result/west-bengal-bazar')->assertOk()
@@ -664,7 +670,7 @@ HTML;
                 'close_ank' => '4',
             ]);
 
-        // When Admin publishes 10:00 PM Open Patti only (open_only), Lion automatically runs Left side continuously
+        // When Admin publishes 10:00 PM Open Patti only (open_only), Lion stays Single Left until 12:00 AM Close is published
         $admin = User::query()->where('email', 'admin@westbengalbazar.local')->firstOrFail();
         $wb = Market::query()->where('slug', 'west-bengal-bazar')->firstOrFail();
         $this->actingAs($admin)->post('/admin/publish-result', [
@@ -678,6 +684,7 @@ HTML;
         ])->assertRedirect();
 
         $this->get('/')->assertOk()
+            ->assertSee('data-stage-mode="single_left"', false)
             ->assertSee('data-initial-phase="left"', false)
             ->assertSee('data-open-patti="245"', false)
             ->assertSee('data-open-ank="1"', false);

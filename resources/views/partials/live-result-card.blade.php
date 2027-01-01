@@ -22,18 +22,29 @@
 
             $lionMode = $settings['wb_lion_mode'] ?? \App\Models\SiteSetting::getValue('wb_lion_mode', 'auto');
             $istHour = (int) now('Asia/Kolkata')->format('G');
-            $initialPhase = match ($lionMode) {
-                'right' => 'right',
-                'left', 'alternate' => 'left',
-                default => $istHour < 2 ? 'right' : 'left',
-            };
+            $isOpenOnly = $market->live_status === 'open_only';
 
-            $showOnlyOpenWave = $lionMode === 'left' || ($lionMode === 'auto' && $istHour >= 22);
-            $showOnlyCloseWave = $lionMode === 'right' || ($lionMode === 'auto' && $istHour < 2);
+            if ($lionMode === 'left') {
+                $stageMode = 'single_left';
+            } elseif ($lionMode === 'right') {
+                $stageMode = 'single_right';
+            } elseif (in_array($lionMode, ['both', 'alternate'], true)) {
+                $stageMode = 'dual_both';
+            } elseif ($istHour >= 22) {
+                // 10:00 PM - 11:59 PM IST => ONLY Left Side Lion (10:00 PM Result)
+                $stageMode = 'single_left';
+            } elseif ($istHour < 2 || (! $isOpenOnly && $hasClose)) {
+                // 12:00 AM onwards until 09:59 PM next night => BOTH Left & Right Lions simultaneously
+                $stageMode = 'dual_both';
+            } else {
+                $stageMode = 'single_left';
+            }
 
-            if ($showOnlyOpenWave || (! $showOnlyCloseWave && ! $hasClose)) {
+            $initialPhase = $stageMode === 'single_right' ? 'right' : ($stageMode === 'dual_both' ? 'both' : 'left');
+
+            if ($stageMode === 'single_left') {
                 $waveItems = array_fill(0, 4, ['patti' => $openPatti, 'ank' => $openAnk]);
-            } elseif ($showOnlyCloseWave) {
+            } elseif ($stageMode === 'single_right') {
                 $waveItems = array_fill(0, 4, ['patti' => $closePatti, 'ank' => $closeAnk]);
             } else {
                 $waveItems = [
@@ -76,12 +87,13 @@
                 </div>
             </div>
 
-            {{-- 3. Lion Roar Stage — Result emerges ONLY from the roaring lion's mouth --}}
-            <div class="wb-roar-stage {{ $initialPhase === 'right' ? 'is-right-phase' : '' }}"
+            {{-- 3. Lion Roar Stage — 10 PM Single Left Lion; from 12 AM Both Left & Right Lions roar together --}}
+            <div class="wb-roar-stage {{ $stageMode === 'single_right' ? 'is-right-phase' : '' }} {{ $stageMode === 'dual_both' ? 'is-dual-mode' : '' }}"
                  data-wb-roar-stage
                  data-lion-mode="{{ $lionMode }}"
+                 data-stage-mode="{{ $stageMode }}"
                  data-has-close="{{ $hasClose ? '1' : '0' }}"
-                 data-is-open-only="{{ $market->live_status === 'open_only' ? '1' : '0' }}"
+                 data-is-open-only="{{ $isOpenOnly ? '1' : '0' }}"
                  data-initial-phase="{{ $initialPhase }}"
                  data-open-patti="{{ $openPatti }}"
                  data-open-ank="{{ $openAnk }}"
@@ -90,11 +102,19 @@
                  title="Tap to replay lion roar">
                 <div class="wb-roar-swipe-overlay" aria-hidden="true"></div>
                 <div class="wb-roar-time-tag" data-roar-label>
-                    {{ $initialPhase === 'right' ? '12:00 AM RIGHT ROAR RESULT' : '10:00 PM LEFT ROAR RESULT' }}
+                    @if ($stageMode === 'dual_both')
+                        10:00 PM LEFT &bull; 12:00 AM RIGHT LIVE ROAR
+                    @elseif ($stageMode === 'single_right')
+                        12:00 AM RIGHT ROAR RESULT
+                    @else
+                        10:00 PM LEFT ROAR RESULT
+                    @endif
                 </div>
-                <div class="wb-roar-layout">
+
+                {{-- Single Lion Layout (10:00 PM - 11:59 PM Left Only or Admin override) --}}
+                <div class="wb-roar-layout wb-roar-single-layout">
                     <div class="wb-lion-wrap">
-                        <video class="wb-lion-video" data-lion-video autoplay muted playsinline preload="auto" aria-label="Roaring Lion">
+                        <video class="wb-lion-video" data-lion-video="single" autoplay muted playsinline preload="auto" aria-label="Roaring Lion">
                             <source src="{{ asset('images/lion-roar.webm') }}" type="video/webm">
                         </video>
                     </div>
@@ -112,8 +132,43 @@
                     </svg>
 
                     <div class="wb-roar-numbers">
-                        <span class="wb-hero-patti" data-roar-patti>{{ $initialPhase === 'right' ? $closePatti : $openPatti }}</span>
-                        <span class="wb-hero-single" data-roar-single>{{ $initialPhase === 'right' ? $closeAnk : $openAnk }}</span>
+                        <span class="wb-hero-patti" data-roar-patti>{{ $stageMode === 'single_right' ? $closePatti : $openPatti }}</span>
+                        <span class="wb-hero-single" data-roar-single>{{ $stageMode === 'single_right' ? $closeAnk : $openAnk }}</span>
+                    </div>
+                </div>
+
+                {{-- Simultaneous Dual Lion Layout (12:00 AM onwards: Both Left 189 8 & Right 4 130 together) --}}
+                <div class="wb-roar-dual-layout">
+                    <div class="wb-dual-side wb-dual-left">
+                        <div class="wb-lion-wrap wb-dual-lion-wrap">
+                            <video class="wb-lion-video wb-lion-face-right" data-lion-video="left" autoplay muted playsinline preload="auto" aria-label="10 PM Left Roaring Lion">
+                                <source src="{{ asset('images/lion-roar.webm') }}" type="video/webm">
+                            </video>
+                        </div>
+                        <div class="wb-roar-numbers wb-dual-nums wb-dual-nums-left">
+                            <span class="wb-dual-subtag">10:00 PM</span>
+                            <div class="wb-dual-pair wb-dual-pair-left">
+                                <span class="wb-hero-patti wb-dual-patti" data-dual-open-patti>{{ $openPatti }}</span>
+                                <span class="wb-hero-single wb-dual-ank" data-dual-open-ank>{{ $openAnk }}</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="wb-dual-divider" aria-hidden="true">-</div>
+
+                    <div class="wb-dual-side wb-dual-right">
+                        <div class="wb-roar-numbers wb-dual-nums wb-dual-nums-right">
+                            <span class="wb-dual-subtag wb-dual-subtag-right">12:00 AM</span>
+                            <div class="wb-dual-pair wb-dual-pair-right">
+                                <span class="wb-hero-single wb-dual-ank" data-dual-close-ank>{{ $closeAnk }}</span>
+                                <span class="wb-hero-patti wb-dual-patti" data-dual-close-patti>{{ $closePatti }}</span>
+                            </div>
+                        </div>
+                        <div class="wb-lion-wrap wb-dual-lion-wrap">
+                            <video class="wb-lion-video wb-lion-face-left" data-lion-video="right" autoplay muted playsinline preload="auto" aria-label="12 AM Right Roaring Lion">
+                                <source src="{{ asset('images/lion-roar.webm') }}" type="video/webm">
+                            </video>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -157,12 +212,6 @@
                         }
                     }
 
-                    function getScheduleWindow(hour) {
-                        if (hour >= 22) return 'night_open';     // 10:00 PM - 11:59 PM => Only 10:00 PM Left
-                        if (hour < 2) return 'midnight_close';   // 12:00 AM - 01:59 AM => Only 12:00 AM Right
-                        return 'day_alternate';                  // 02:00 AM - 09:59 PM => Alternate Left <-> Right
-                    }
-
                     function formatIstDateLine() {
                         try {
                             const parts = new Intl.DateTimeFormat('en-GB', {
@@ -182,25 +231,41 @@
                     document.querySelectorAll('[data-wb-roar-stage]').forEach(stage => {
                         const shell = stage.closest('[data-wb-fatafat-shell]');
                         const dateEl = shell ? shell.querySelector('[data-wb-ist-date]') : null;
-                        const lionVideo = stage.querySelector('[data-lion-video]');
+                        const singleVideo = stage.querySelector('[data-lion-video="single"]');
+                        const leftVideo = stage.querySelector('[data-lion-video="left"]');
+                        const rightVideo = stage.querySelector('[data-lion-video="right"]');
                         const pattiEl = stage.querySelector('[data-roar-patti]');
                         const singleEl = stage.querySelector('[data-roar-single]');
+                        const dualOpenPattiEl = stage.querySelector('[data-dual-open-patti]');
+                        const dualOpenAnkEl = stage.querySelector('[data-dual-open-ank]');
+                        const dualCloseAnkEl = stage.querySelector('[data-dual-close-ank]');
+                        const dualClosePattiEl = stage.querySelector('[data-dual-close-patti]');
                         const labelEl = stage.querySelector('[data-roar-label]');
-                        if (!lionVideo || !pattiEl || !singleEl) return;
+                        if (!singleVideo || !pattiEl || !singleEl) return;
 
                         const lionMode = stage.getAttribute('data-lion-mode') || 'auto';
                         const getHasClose = () => stage.getAttribute('data-has-close') === '1';
                         const getIsOpenOnly = () => stage.getAttribute('data-is-open-only') === '1';
 
-                        const resolveInitialPhase = () => {
-                            if (lionMode === 'left' || lionMode === 'alternate') return 'left';
-                            if (lionMode === 'right') return 'right';
-                            const win = getScheduleWindow(getIstHour());
-                            return win === 'midnight_close' ? 'right' : 'left';
+                        const resolveStageMode = () => {
+                            if (lionMode === 'left') return 'single_left';
+                            if (lionMode === 'right') return 'single_right';
+                            if (lionMode === 'both' || lionMode === 'alternate') return 'dual_both';
+
+                            // Daily IST Schedule (auto):
+                            // 10:00 PM - 11:59 PM (hour >= 22): Single Left Lion ONLY (10:00 PM Result)
+                            // 12:00 AM - 09:59 PM (hour < 22):  Dual Both Lions Simultaneously (10:00 PM Left + 12:00 AM Right)
+                            const hour = getIstHour();
+                            if (hour >= 22) {
+                                return 'single_left';
+                            }
+                            if (hour < 2 || (!getIsOpenOnly() && getHasClose())) {
+                                return 'dual_both';
+                            }
+                            return 'single_left';
                         };
 
-                        let lastWindow = getScheduleWindow(getIstHour());
-                        let phase = resolveInitialPhase();
+                        let stageMode = resolveStageMode();
                         let roarTriggered = false;
                         let fallbackTimer = null;
                         let swipeTimer = null;
@@ -213,11 +278,6 @@
                             const openA = stage.getAttribute('data-open-ank') || '-';
                             const closeP = stage.getAttribute('data-close-patti') || 'WAIT';
                             const closeA = stage.getAttribute('data-close-ank') || '?';
-                            const hasClose = getHasClose();
-                            const win = getScheduleWindow(getIstHour());
-
-                            const onlyOpen = lionMode === 'left' || (lionMode === 'auto' && win === 'night_open');
-                            const onlyClose = lionMode === 'right' || (lionMode === 'auto' && win === 'midnight_close');
 
                             shell.querySelectorAll('[data-wave-idx]').forEach(item => {
                                 const idx = parseInt(item.getAttribute('data-wave-idx') || '0', 10);
@@ -225,10 +285,10 @@
                                 const aEl = item.querySelector('[data-wave-ank]');
                                 if (!pEl || !aEl) return;
 
-                                if (onlyOpen || (!onlyClose && !hasClose)) {
+                                if (stageMode === 'single_left') {
                                     pEl.textContent = openP;
                                     aEl.textContent = openA;
-                                } else if (onlyClose) {
+                                } else if (stageMode === 'single_right') {
                                     pEl.textContent = closeP;
                                     aEl.textContent = closeA;
                                 } else {
@@ -239,39 +299,43 @@
                             });
                         };
 
-                        const resolveAutoPhase = (currentPhase) => {
-                            if (lionMode === 'left') return 'left';
-                            if (lionMode === 'right') return 'right';
-                            if (lionMode === 'alternate') {
-                                if (getIsOpenOnly() || !getHasClose()) return 'left';
-                                return currentPhase === 'left' ? 'right' : 'left';
-                            }
+                        const applyStageContent = () => {
+                            stageMode = resolveStageMode();
+                            const isDual = stageMode === 'dual_both';
+                            const isRight = stageMode === 'single_right';
+                            const openP = stage.getAttribute('data-open-patti') || '...';
+                            const openA = stage.getAttribute('data-open-ank') || '-';
+                            const closeP = stage.getAttribute('data-close-patti') || 'WAIT';
+                            const closeA = stage.getAttribute('data-close-ank') || '?';
 
-                            // Daily IST Schedule (auto):
-                            // 10:00 PM - 11:59 PM (hour >= 22): Left Side ONLY (10:00 PM Result)
-                            // 12:00 AM - 01:59 AM (hour < 2):   Right Side ONLY (12:00 AM Result)
-                            // 02:00 AM - 09:59 PM (2..21):      Alternate Left (10 PM) <-> Right (12 AM) all day
-                            const hour = getIstHour();
-                            if (hour >= 22) {
-                                return 'left';
+                            stage.setAttribute('data-stage-mode', stageMode);
+                            stage.classList.toggle('is-dual-mode', isDual);
+                            stage.classList.toggle('is-right-phase', isRight);
+
+                            pattiEl.textContent = isRight ? closeP : openP;
+                            singleEl.textContent = isRight ? closeA : openA;
+
+                            if (dualOpenPattiEl) dualOpenPattiEl.textContent = openP;
+                            if (dualOpenAnkEl) dualOpenAnkEl.textContent = openA;
+                            if (dualCloseAnkEl) dualCloseAnkEl.textContent = closeA;
+                            if (dualClosePattiEl) dualClosePattiEl.textContent = closeP;
+
+                            if (labelEl) {
+                                if (isDual) {
+                                    labelEl.textContent = '10:00 PM LEFT \u2022 12:00 AM RIGHT LIVE ROAR';
+                                } else if (isRight) {
+                                    labelEl.textContent = '12:00 AM RIGHT ROAR RESULT';
+                                } else {
+                                    labelEl.textContent = '10:00 PM LEFT ROAR RESULT';
+                                }
                             }
-                            if (hour < 2) {
-                                return 'right';
-                            }
-                            if (getIsOpenOnly() || !getHasClose()) {
-                                return 'left';
-                            }
-                            return currentPhase === 'left' ? 'right' : 'left';
                         };
 
-                        const applyPhaseContent = () => {
-                            const isRight = phase === 'right';
-                            stage.classList.toggle('is-right-phase', isRight);
-                            pattiEl.textContent = stage.getAttribute(isRight ? 'data-close-patti' : 'data-open-patti') || '...';
-                            singleEl.textContent = stage.getAttribute(isRight ? 'data-close-ank' : 'data-open-ank') || '-';
-                            if (labelEl) {
-                                labelEl.textContent = isRight ? '12:00 AM RIGHT ROAR RESULT' : '10:00 PM LEFT ROAR RESULT';
+                        const getActiveVideos = () => {
+                            if (stageMode === 'dual_both') {
+                                return [leftVideo, rightVideo].filter(Boolean);
                             }
+                            return [singleVideo].filter(Boolean);
                         };
 
                         const fireRoarPeak = () => {
@@ -282,8 +346,7 @@
                             void stage.offsetWidth;
                             stage.classList.add('is-roar-peak');
                             clearTimeout(swipeTimer);
-                            // Keep result clearly readable for 2.6s, then sweep & continue roaring
-                            swipeTimer = setTimeout(triggerSwipeLoop, 2600);
+                            swipeTimer = setTimeout(triggerSwipeLoop, 2800);
                         };
 
                         const resetVideoBehindCurtain = () => {
@@ -291,21 +354,33 @@
                             clearTimeout(fallbackTimer);
                             clearTimeout(swipeTimer);
                             stage.classList.remove('is-roar-peak');
-                            applyPhaseContent();
+                            applyStageContent();
                             syncWaveStrip();
-                            try {
-                                lionVideo.currentTime = 0;
-                                const p = lionVideo.play();
-                                if (p && typeof p.catch === 'function') {
-                                    p.catch(() => fireRoarPeak());
+
+                            [singleVideo, leftVideo, rightVideo].forEach(v => {
+                                if (!v) return;
+                                try {
+                                    v.pause();
+                                    v.currentTime = 0;
+                                } catch (e) {}
+                            });
+
+                            const activeVideos = getActiveVideos();
+                            activeVideos.forEach(v => {
+                                try {
+                                    v.currentTime = 0;
+                                    const p = v.play();
+                                    if (p && typeof p.catch === 'function') {
+                                        p.catch(() => fireRoarPeak());
+                                    }
+                                } catch (e) {
+                                    fireRoarPeak();
                                 }
-                            } catch (e) {
-                                fireRoarPeak();
-                            }
+                            });
                             fallbackTimer = setTimeout(fireRoarPeak, 2200);
                         };
 
-                        const triggerSwipeLoop = (forcedPhase = null) => {
+                        const triggerSwipeLoop = () => {
                             clearTimeout(swipeTimer);
                             clearTimeout(resetTimer);
                             clearTimeout(cleanupTimer);
@@ -313,14 +388,12 @@
                             void stage.offsetWidth;
                             stage.classList.add('is-swiping');
                             resetTimer = setTimeout(() => {
-                                phase = forcedPhase || resolveAutoPhase(phase);
                                 resetVideoBehindCurtain();
                             }, 330);
                             cleanupTimer = setTimeout(() => stage.classList.remove('is-swiping'), 700);
                         };
 
-                        const playSpecificPhase = (targetPhase) => {
-                            phase = targetPhase;
+                        const replayStage = () => {
                             clearTimeout(swipeTimer);
                             clearTimeout(resetTimer);
                             clearTimeout(cleanupTimer);
@@ -328,25 +401,25 @@
                             resetVideoBehindCurtain();
                         };
 
-                        lionVideo.addEventListener('timeupdate', () => {
-                            if (!roarTriggered && lionVideo.currentTime >= 1.65) {
-                                fireRoarPeak();
-                            }
+                        [singleVideo, leftVideo, rightVideo].forEach(v => {
+                            if (!v) return;
+                            v.addEventListener('timeupdate', () => {
+                                const isActive = getActiveVideos().includes(v);
+                                if (isActive && !roarTriggered && v.currentTime >= 1.65) {
+                                    fireRoarPeak();
+                                }
+                            });
+                            v.addEventListener('ended', () => {
+                                const isActive = getActiveVideos().includes(v);
+                                if (isActive && !roarTriggered) {
+                                    fireRoarPeak();
+                                }
+                            });
                         });
 
-                        lionVideo.addEventListener('ended', () => {
-                            if (!roarTriggered) {
-                                fireRoarPeak();
-                            }
-                        });
+                        stage.addEventListener('click', replayStage);
 
-                        stage.addEventListener('click', () => {
-                            const win = getScheduleWindow(getIstHour());
-                            const clickPhase = (lionMode === 'auto' && win !== 'day_alternate') ? resolveInitialPhase() : phase;
-                            playSpecificPhase(clickPhase);
-                        });
-
-                        // Real-time IST boundary watcher (10:00 PM / 12:00 AM / 02:00 AM + midnight date rollover)
+                        // Real-time IST boundary watcher (10:00 PM single_left <-> 12:00 AM dual_both + midnight date)
                         setInterval(() => {
                             if (dateEl) {
                                 const formattedDate = formatIstDateLine();
@@ -354,23 +427,17 @@
                                     dateEl.textContent = formattedDate;
                                 }
                             }
-                            const currentWindow = getScheduleWindow(getIstHour());
-                            if (currentWindow !== lastWindow) {
-                                lastWindow = currentWindow;
-                                syncWaveStrip();
-                                if (lionMode === 'auto') {
-                                    triggerSwipeLoop(resolveInitialPhase());
-                                }
+                            const nextMode = resolveStageMode();
+                            if (nextMode !== stageMode) {
+                                triggerSwipeLoop();
                             }
                         }, 2000);
 
                         document.addEventListener('visibilitychange', () => {
                             if (!document.hidden) {
-                                const currentWindow = getScheduleWindow(getIstHour());
-                                lastWindow = currentWindow;
-                                syncWaveStrip();
-                                if (lionMode === 'auto' && currentWindow !== 'day_alternate') {
-                                    playSpecificPhase(resolveInitialPhase());
+                                const nextMode = resolveStageMode();
+                                if (nextMode !== stageMode) {
+                                    replayStage();
                                 }
                             }
                         });
@@ -393,11 +460,10 @@
                             stage.setAttribute('data-has-close', hasC ? '1' : '0');
                             stage.setAttribute('data-is-open-only', d.live_status === 'open_only' ? '1' : '0');
 
-                            syncWaveStrip();
-                            playSpecificPhase(resolveInitialPhase());
+                            replayStage();
                         });
 
-                        playSpecificPhase(phase);
+                        replayStage();
                     });
                 })();
             </script>
