@@ -26,7 +26,11 @@
                 'left' => 'left',
                 'right' => 'right',
                 'alternate' => 'left',
-                default => ($market->live_status === 'open_only' || $istHour >= 22 || ! $hasClose) ? 'left' : 'right',
+                default => match (true) {
+                    $istHour >= 22 => 'left',
+                    $istHour < 6 => 'right',
+                    default => ($market->live_status === 'open_only' || ! $hasClose) ? 'left' : 'right',
+                },
             };
 
             $waveItems = [
@@ -167,8 +171,6 @@
                         const card = stage.closest('[data-live-card]');
                         const leftBtn = card ? card.querySelector('[data-phase-btn="left"]') : null;
                         const rightBtn = card ? card.querySelector('[data-phase-btn="right"]') : null;
-                        const leftHead = card ? card.querySelector('[data-slot-cell="left-head"]') : null;
-                        const rightHead = card ? card.querySelector('[data-slot-cell="right-head"]') : null;
                         if (!lionVideo || !pattiEl || !singleEl) return;
 
                         const lionMode = stage.getAttribute('data-lion-mode') || 'auto';
@@ -187,14 +189,16 @@
                             if (lionMode === 'left') return 'left';
                             if (lionMode === 'right') return 'right';
                             if (lionMode === 'alternate') return currentPhase === 'left' ? 'right' : 'left';
-                            // Auto by IST time & open/close declaration:
-                            // 10:00 PM (22:00-23:59) or when only 10 PM Open is declared => Left continuous
-                            // 12:00 AM (00:00+) when Close is declared => Right continuous
+                            // Night-only schedule (IST):
+                            // 10:00 PM - 11:59 PM => Left Lion continuous; 12:00 AM - 05:59 AM => Right Lion continuous
                             const istHour = getIstHour();
-                            if (isOpenOnly || !hasClose || istHour >= 22) {
+                            if (istHour >= 22) {
                                 return 'left';
                             }
-                            return 'right';
+                            if (istHour < 6) {
+                                return 'right';
+                            }
+                            return (isOpenOnly || !hasClose) ? 'left' : 'right';
                         };
 
                         const applyPhaseContent = () => {
@@ -207,8 +211,6 @@
                             }
                             if (leftBtn) leftBtn.classList.toggle('active', !isRight);
                             if (rightBtn) rightBtn.classList.toggle('active', isRight);
-                            if (leftHead) leftHead.classList.toggle('wb-slot-active', !isRight);
-                            if (rightHead) rightHead.classList.toggle('wb-slot-active', isRight);
                         };
 
                         const fireRoarPeak = () => {
