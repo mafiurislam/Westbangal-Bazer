@@ -149,7 +149,7 @@
                         ankEl.textContent = 'Final Ank: ' + data.final_ank;
                     }
                 });
-                if (slug === 'main-bazar' || slug === 'sridevi' || slug === 'milan-day' || slug === 'rajdhani-day' || slug === 'kalyan' || slug === 'milan-night' || slug === 'rajdhani-night' || slug === 'kalyan-night' || slug === 'sridevi-night') {
+                if (changed || slug === 'main-bazar' || slug === 'sridevi' || slug === 'milan-day' || slug === 'rajdhani-day' || slug === 'kalyan' || slug === 'milan-night' || slug === 'rajdhani-night' || slug === 'kalyan-night' || slug === 'sridevi-night') {
                     window.location.reload();
                 }
             })

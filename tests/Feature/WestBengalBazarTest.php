@@ -595,4 +595,22 @@ HTML;
             ->assertSee('West Bengal Bazar Super Jodi')
             ->assertSee('11-66-16-61');
     }
+
+    public function test_west_bengal_bazar_yellow_box_renders_dual_side_lion_roar_reveal(): void
+    {
+        $home = $this->get('/');
+        $home->assertOk()
+            ->assertSee('images/lion-roar.webm')
+            ->assertSee('data-wb-roar-stage', false)
+            ->assertSee('10:00 PM (Left Roar)')
+            ->assertSee('12:00 AM (Right Roar)')
+            ->assertSee('data-open-patti="189"', false)
+            ->assertSee('data-open-ank="8"', false)
+            ->assertSee('data-close-patti="130"', false)
+            ->assertSee('data-close-ank="4"', false);
+
+        // Other markets like Main Bazar do not use the West Bengal lion roar video
+        $this->get('/panel-chart-record/main-bazar')->assertOk()
+            ->assertDontSee('data-wb-roar-stage');
+    }
 }

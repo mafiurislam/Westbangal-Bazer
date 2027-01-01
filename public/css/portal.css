@@ -1676,6 +1676,310 @@ a {
     animation: wbSpin 0.8s linear infinite;
 }
 
+/* ============================================================
+   West Bengal Bazar Dual-Side Lion Roar Stage (wbfatafat.online style)
+   10:00 PM => Left Lion Roar -> 12:00 AM => Right Lion Roar (Continuous Loop)
+   ============================================================ */
+.wb-roar-date-line {
+    display: inline-block;
+    font-size: 13px;
+    font-weight: 900;
+    color: #1e3a8a;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    padding-bottom: 3px;
+    border-bottom: 2.5px solid #2563eb;
+    margin-bottom: 10px;
+}
+
+.wb-roar-phase-pills {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin: 0 auto 8px;
+}
+
+.wb-phase-btn {
+    border: 1.5px solid #1e3a8a;
+    background: #ffffff;
+    color: #1e3a8a;
+    border-radius: 999px;
+    padding: 4px 12px;
+    font-size: 11px;
+    font-weight: 900;
+    cursor: pointer;
+    transition: all 0.18s ease;
+}
+
+.wb-phase-btn.active {
+    background: linear-gradient(90deg, #1e3a8a 0%, #2563eb 100%);
+    color: #fde047;
+    box-shadow: 0 3px 10px rgba(30, 58, 138, 0.3);
+}
+
+.wb-roar-stage {
+    position: relative;
+    max-width: 540px;
+    margin: 0 auto 10px;
+    background: radial-gradient(circle at 30% 55%, #ffffff 0%, #dbeafe 58%, #bfdbfe 100%);
+    border: 2px solid #2563eb;
+    border-radius: 12px;
+    padding: 10px 14px 14px;
+    overflow: hidden;
+    cursor: pointer;
+    user-select: none;
+    box-shadow: 0 6px 20px rgba(30, 58, 138, 0.18);
+}
+
+.wb-roar-stage.is-right-phase {
+    background: radial-gradient(circle at 70% 55%, #ffffff 0%, #dbeafe 58%, #bfdbfe 100%);
+}
+
+.wb-roar-time-tag {
+    display: inline-block;
+    background: linear-gradient(90deg, #1e3a8a, #2563eb);
+    color: #fde047;
+    font-size: 11px;
+    font-weight: 900;
+    letter-spacing: 0.06em;
+    padding: 2px 12px;
+    border-radius: 999px;
+    margin-bottom: 4px;
+    text-transform: uppercase;
+}
+
+.wb-roar-layout {
+    position: relative;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    min-height: 152px;
+}
+
+.wb-roar-stage.is-right-phase .wb-roar-layout {
+    flex-direction: row-reverse;
+}
+
+.wb-lion-wrap {
+    position: relative;
+    width: 138px;
+    height: 152px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 3;
+    will-change: transform, opacity;
+}
+
+.wb-lion-video {
+    width: 138px;
+    height: 152px;
+    object-fit: contain;
+    transform: scaleX(-1);
+    filter: drop-shadow(0 8px 14px rgba(30, 58, 138, 0.25));
+    pointer-events: none;
+}
+
+.wb-roar-stage.is-right-phase .wb-lion-video {
+    transform: scaleX(1);
+}
+
+.wb-roar-waves {
+    position: absolute;
+    left: 50%;
+    margin-left: -26px;
+    top: 52px;
+    width: 0;
+    height: 0;
+    pointer-events: none;
+    z-index: 2;
+}
+
+.wb-roar-stage.is-right-phase .wb-roar-waves {
+    margin-left: 26px;
+}
+
+.wb-roar-ring {
+    position: absolute;
+    left: -14px;
+    top: -14px;
+    width: 28px;
+    height: 28px;
+    border-radius: 999px;
+    border: 3px solid rgba(37, 99, 235, 0.7);
+    opacity: 0;
+    transform: scale(0.3);
+}
+
+.wb-roar-ring.r2 { border-color: rgba(245, 158, 11, 0.8); }
+.wb-roar-ring.r3 { border-color: rgba(220, 38, 38, 0.6); }
+
+.wb-roar-arcs {
+    position: absolute;
+    left: 50%;
+    margin-left: -18px;
+    top: 32px;
+    width: 44px;
+    height: 44px;
+    pointer-events: none;
+    z-index: 4;
+    opacity: 0;
+}
+
+.wb-roar-stage.is-right-phase .wb-roar-arcs {
+    margin-left: -26px;
+    transform: scaleX(-1);
+}
+
+.wb-roar-numbers {
+    position: relative;
+    z-index: 5;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-width: 128px;
+    padding: 4px 6px;
+}
+
+.wb-hero-patti {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 46px;
+    font-weight: 900;
+    color: #0f172a;
+    line-height: 1;
+    letter-spacing: 0.08em;
+    text-shadow: 0 2px 0 rgba(255, 255, 255, 0.9), 0 6px 16px rgba(30, 64, 175, 0.25);
+    opacity: 0;
+    will-change: transform, opacity;
+}
+
+.wb-hero-single {
+    font-size: 56px;
+    font-weight: 900;
+    color: #dc2626;
+    line-height: 0.98;
+    margin-top: 2px;
+    text-shadow: 0 2px 0 rgba(255, 255, 255, 0.95), 0 6px 18px rgba(220, 38, 38, 0.28);
+    opacity: 0;
+    will-change: transform, opacity;
+}
+
+.wb-roar-stage.is-roar-peak .wb-roar-ring.r1 { animation: wbShockwave 0.85s ease-out 0s forwards; }
+.wb-roar-stage.is-roar-peak .wb-roar-ring.r2 { animation: wbShockwave 0.85s ease-out 0.14s forwards; }
+.wb-roar-stage.is-roar-peak .wb-roar-ring.r3 { animation: wbShockwave 0.85s ease-out 0.28s forwards; }
+.wb-roar-stage.is-roar-peak .wb-roar-arcs { animation: wbRoarArcsFlash 0.75s ease-out 0s forwards; }
+
+.wb-roar-stage.is-roar-peak:not(.is-right-phase) .wb-hero-patti {
+    animation: wbNumFromLeftTop 0.85s cubic-bezier(0.16, 1, 0.3, 1) 0.04s forwards;
+}
+
+.wb-roar-stage.is-roar-peak:not(.is-right-phase) .wb-hero-single {
+    animation: wbNumFromLeftBottom 0.85s cubic-bezier(0.16, 1, 0.3, 1) 0.18s forwards;
+}
+
+.wb-roar-stage.is-roar-peak.is-right-phase .wb-hero-patti {
+    animation: wbNumFromRightTop 0.85s cubic-bezier(0.16, 1, 0.3, 1) 0.04s forwards;
+}
+
+.wb-roar-stage.is-roar-peak.is-right-phase .wb-hero-single {
+    animation: wbNumFromRightBottom 0.85s cubic-bezier(0.16, 1, 0.3, 1) 0.18s forwards;
+}
+
+.wb-roar-swipe-overlay {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: -25%;
+    width: 150%;
+    pointer-events: none;
+    z-index: 10;
+    opacity: 0;
+    background: linear-gradient(
+        105deg,
+        transparent 0%,
+        rgba(37, 99, 235, 0.85) 14%,
+        rgba(191, 219, 254, 0.98) 28%,
+        #ffffff 48%,
+        rgba(191, 219, 254, 0.98) 68%,
+        rgba(37, 99, 235, 0.85) 86%,
+        transparent 100%
+    );
+    box-shadow: 0 0 28px rgba(59, 130, 246, 0.9);
+    transform: translateX(-110%);
+}
+
+.wb-roar-stage.is-swiping .wb-roar-swipe-overlay {
+    animation: wbLightningSweep 0.68s cubic-bezier(0.45, 0, 0.55, 1) forwards;
+}
+
+@keyframes wbLightningSweep {
+    0%   { opacity: 1; transform: translateX(-105%); }
+    48%  { opacity: 1; transform: translateX(0%); }
+    55%  { opacity: 1; transform: translateX(6%); }
+    100% { opacity: 1; transform: translateX(108%); }
+}
+
+@keyframes wbShockwave {
+    0%   { opacity: 0.95; transform: scale(0.35); }
+    100% { opacity: 0; transform: scale(4.6); }
+}
+
+@keyframes wbRoarArcsFlash {
+    0%   { opacity: 0; transform: translateX(-8px) scale(0.6); }
+    35%  { opacity: 1; transform: translateX(4px) scale(1.1); }
+    100% { opacity: 0; transform: translateX(22px) scale(1.3); }
+}
+
+@keyframes wbNumFromLeftTop {
+    0%   { opacity: 0; transform: translate(-92px, 24px) scale(0.12) rotate(-12deg); filter: blur(4px); }
+    58%  { opacity: 1; transform: translate(8px, -6px) scale(1.12) rotate(2deg); filter: blur(0); }
+    80%  { transform: translate(-2px, 1px) scale(0.97) rotate(-0.5deg); }
+    100% { opacity: 1; transform: translate(0, 0) scale(1) rotate(0deg); filter: blur(0); }
+}
+
+@keyframes wbNumFromLeftBottom {
+    0%   { opacity: 0; transform: translate(-92px, -18px) scale(0.12) rotate(10deg); filter: blur(4px); }
+    58%  { opacity: 1; transform: translate(10px, 4px) scale(1.16) rotate(-2deg); filter: blur(0); }
+    80%  { transform: translate(-2px, -1px) scale(0.97) rotate(0.5deg); }
+    100% { opacity: 1; transform: translate(0, 0) scale(1) rotate(0deg); filter: blur(0); }
+}
+
+@keyframes wbNumFromRightTop {
+    0%   { opacity: 0; transform: translate(92px, 24px) scale(0.12) rotate(12deg); filter: blur(4px); }
+    58%  { opacity: 1; transform: translate(-8px, -6px) scale(1.12) rotate(-2deg); filter: blur(0); }
+    80%  { transform: translate(2px, 1px) scale(0.97) rotate(0.5deg); }
+    100% { opacity: 1; transform: translate(0, 0) scale(1) rotate(0deg); filter: blur(0); }
+}
+
+@keyframes wbNumFromRightBottom {
+    0%   { opacity: 0; transform: translate(92px, -18px) scale(0.12) rotate(-10deg); filter: blur(4px); }
+    58%  { opacity: 1; transform: translate(-10px, 4px) scale(1.16) rotate(2deg); filter: blur(0); }
+    80%  { transform: translate(2px, -1px) scale(0.97) rotate(-0.5deg); }
+    100% { opacity: 1; transform: translate(0, 0) scale(1) rotate(0deg); filter: blur(0); }
+}
+
+@media (max-width: 420px) {
+    .wb-lion-wrap,
+    .wb-lion-video {
+        width: 112px;
+        height: 124px;
+    }
+
+    .wb-hero-patti {
+        font-size: 38px;
+    }
+
+    .wb-hero-single {
+        font-size: 46px;
+    }
+}
+
 /* Tips & Guessing Block (#jodi_chart_block exact black clone) */
 .kc-tips-block {
     width: 100%;
