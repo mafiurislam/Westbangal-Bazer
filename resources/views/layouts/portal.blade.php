@@ -136,6 +136,11 @@
                     const numEl = card.querySelector('[data-live-number]');
                     const timeEl = card.querySelector('[data-live-updated]');
                     const ankEl = card.querySelector('[data-live-ank]');
+                    const prevFormatted = card.getAttribute('data-live-formatted');
+                    if (prevFormatted && prevFormatted !== data.formatted_result) {
+                        changed = true;
+                        card.setAttribute('data-live-formatted', data.formatted_result);
+                    }
                     if (numEl) {
                         if (numEl.textContent.trim() !== data.formatted_result) {
                             changed = true;
@@ -149,6 +154,10 @@
                     }
                     if (ankEl && data.final_ank !== undefined && data.final_ank !== null) {
                         ankEl.textContent = 'Final Ank: ' + data.final_ank;
+                    }
+                    const roarStage = card.querySelector('.wb-roar-stage');
+                    if (roarStage && !changed) {
+                        roarStage.click();
                     }
                 });
                 if (changed || slug === 'main-bazar' || slug === 'sridevi' || slug === 'milan-day' || slug === 'rajdhani-day' || slug === 'kalyan' || slug === 'milan-night' || slug === 'rajdhani-night' || slug === 'kalyan-night' || slug === 'sridevi-night') {
@@ -250,6 +259,10 @@
                             const num = el.querySelector('[data-live-number]');
                             const upd = el.querySelector('[data-live-updated]');
                             const ank = el.querySelector('[data-live-ank]');
+                            const prevFormatted = el.getAttribute('data-live-formatted');
+                            if (prevFormatted && prevFormatted !== map[slug].formatted_result) {
+                                anyChange = true;
+                            }
                             if (num && num.textContent.trim() !== map[slug].formatted_result) {
                                 anyChange = true;
                                 num.textContent = map[slug].formatted_result;

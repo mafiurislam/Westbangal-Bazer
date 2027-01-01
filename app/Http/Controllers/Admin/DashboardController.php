@@ -179,15 +179,20 @@ class DashboardController extends Controller
 
         $market = Market::query()->findOrFail($validated['market_id']);
         $isHoliday = $request->boolean('is_holiday');
+        $openPatti = $validated['open_patti'] ?? null;
 
-        if (! $isHoliday && empty($validated['open_patti'])) {
+        if (! $isHoliday && empty($openPatti) && ! empty($validated['close_patti']) && $market->open_patti && $market->open_patti !== '***') {
+            $openPatti = $market->open_patti;
+        }
+
+        if (! $isHoliday && empty($openPatti)) {
             return back()->withErrors(['open_patti' => 'Enter a 3-digit Open Patti or mark the day as Holiday.'])->withInput();
         }
 
         $entry = $service->publishResult(
             market: $market,
             dateString: $validated['entry_date'],
-            openPatti: $validated['open_patti'] ?? null,
+            openPatti: $openPatti,
             closePatti: $validated['close_patti'] ?? null,
             isHoliday: $isHoliday,
             colorMode: $validated['color_mode'],

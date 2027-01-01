@@ -1,4 +1,4 @@
-<div class="kc-result-box" data-live-card data-market-slug="{{ $market->slug }}">
+<div class="kc-result-box" data-live-card data-market-slug="{{ $market->slug }}" data-live-formatted="{{ $market->formatted_result }}">
     <div>
         <span class="kc-today-pill">Today's Result</span>
     </div>
@@ -45,7 +45,7 @@
                     <span>LIVE</span>
                 </div>
                 <div class="wb-wave-viewport">
-                    <div class="wb-wave-track">
+                    <div class="wb-wave-track" data-wave-track>
                         @for ($dup = 0; $dup < 2; $dup++)
                             <div class="wb-wave-group">
                                 @foreach ($waveItems as $idx => $wItem)
@@ -76,7 +76,7 @@
                 </div>
             </div>
 
-            {{-- 3. Large Desktop + Mobile Responsive Dual-Side Lion Roar Stage --}}
+            {{-- 3. Lion Roar Stage — Result emerges ONLY from the roaring lion's mouth --}}
             <div class="wb-roar-stage {{ $initialPhase === 'right' ? 'is-right-phase' : '' }}"
                  data-wb-roar-stage
                  data-lion-mode="{{ $lionMode }}"
@@ -117,29 +117,6 @@
                     </div>
                 </div>
             </div>
-
-            {{-- 4. 10:00 PM (Left) & 12:00 AM (Right) Result Strip --}}
-            <table class="wb-slot-matrix">
-                <thead>
-                    <tr>
-                        <th data-slot-cell="left-head" class="{{ $initialPhase === 'left' ? 'wb-slot-active' : '' }}">10:00 PM (Left)</th>
-                        <th data-slot-cell="right-head" class="{{ $initialPhase === 'right' ? 'wb-slot-active' : '' }}">12:00 AM (Right)</th>
-                        <th>Full Result</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr>
-                        <td data-slot-cell="left-patti" style="color:#dc2626;">{{ $openPatti }}</td>
-                        <td data-slot-cell="right-patti" style="color:#1e40af;">{{ $closePatti }}</td>
-                        <td data-live-number style="font-size:15px; color:#0f172a;">{{ $market->formatted_result }}</td>
-                    </tr>
-                    <tr>
-                        <td data-slot-cell="left-ank" style="font-size:16px;">{{ $openAnk }}</td>
-                        <td data-slot-cell="right-ank" style="font-size:16px;">{{ $closeAnk }}</td>
-                        <td style="font-size:14px; color:#be185d;">Jodi: {{ $market->jodi ?? '--' }}</td>
-                    </tr>
-                </tbody>
-            </table>
         </div>
     @else
         <div class="kc-result-val" data-live-number>
@@ -147,7 +124,7 @@
         </div>
     @endif
 
-    <div style="text-align:center; margin: 10px 0 6px;">
+    <div style="text-align:center; margin: 12px 0 6px;">
         <button type="button" class="kc-red-btn" onclick="refreshLiveMarket('{{ $market->slug }}', this)">
             Refresh
         </button>

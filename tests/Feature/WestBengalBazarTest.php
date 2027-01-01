@@ -606,7 +606,7 @@ HTML;
             ->assertSee('images/lion-roar.webm')
             ->assertSee('wb-wave-strip')
             ->assertSee('wb-wave-track')
-            ->assertSee('wb-slot-matrix')
+            ->assertDontSee('wb-slot-matrix')
             ->assertSee('data-wb-roar-stage', false)
             ->assertSee('10:00 PM (Left Roar)')
             ->assertSee('12:00 AM (Right Roar)')
@@ -614,6 +614,11 @@ HTML;
             ->assertSee('data-open-ank="8"', false)
             ->assertSee('data-close-patti="130"', false)
             ->assertSee('data-close-ank="4"', false);
+
+        // West Bengal Bazar Panel Chart yellow box must NOT render static kc-result-val above Refresh button
+        $this->get('/panel-chart-record/west-bengal-bazar')->assertOk()
+            ->assertSee('data-wb-roar-stage', false)
+            ->assertDontSee('<div class="kc-result-val"', false);
 
         // When Admin publishes 10:00 PM Open Patti only (open_only), Lion automatically runs Left side continuously
         $admin = User::query()->where('email', 'admin@westbengalbazar.local')->firstOrFail();
@@ -633,9 +638,10 @@ HTML;
             ->assertSee('data-open-patti="245"', false)
             ->assertSee('data-open-ank="1"', false);
 
-        // Other markets like Main Bazar do not use the West Bengal lion roar video
+        // Other markets like Main Bazar still use the standard kc-result-val and not the Lion Roar stage
         $this->get('/panel-chart-record/main-bazar')->assertOk()
-            ->assertDontSee('data-wb-roar-stage');
+            ->assertSee('<div class="kc-result-val"', false)
+            ->assertDontSee('lion-roar.webm');
     }
 
     public function test_admin_can_toggle_edit_create_and_delete_website_sections(): void
