@@ -3,11 +3,13 @@
 namespace App\Providers;
 
 use App\Models\User;
+use App\Models\WebsiteSection;
 use App\Services\KalyanChartSyncService;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Throwable;
 
@@ -28,6 +30,21 @@ class AppServiceProvider extends ServiceProvider
     {
         Paginator::defaultView('vendor.pagination.custom');
         Paginator::defaultSimpleView('vendor.pagination.simple-custom');
+
+        View::composer('layouts.portal', function ($view): void {
+            $heroEnabled = true;
+            try {
+                if (Schema::hasTable('website_sections') && WebsiteSection::query()->exists()) {
+                    $heroEnabled = WebsiteSection::query()
+                        ->where('key', 'hero_banner')
+                        ->where('is_enabled', true)
+                        ->exists();
+                }
+            } catch (Throwable) {
+                $heroEnabled = true;
+            }
+            $view->with('heroBannerEnabled', $heroEnabled);
+        });
 
         if ($this->app->runningInConsole() || $this->app->runningUnitTests()) {
             return;
@@ -77,6 +94,21 @@ class AppServiceProvider extends ServiceProvider
             try {
                 Artisan::call('migrate', ['--force' => true]);
                 @file_put_contents($nightMarker, date('c'));
+            } catch (Throwable) {
+                // Skip silently if DB is temporarily unavailable
+            }
+        }
+
+        $sectionsMarker = storage_path('framework/.wb_sections_v1');
+        if (! app()->runningUnitTests() && ! file_exists($sectionsMarker)) {
+            try {
+                if (! Schema::hasTable('website_sections')) {
+                    Artisan::call('migrate', ['--force' => true]);
+                }
+                if (Schema::hasTable('website_sections')) {
+                    WebsiteSection::seedDefaults();
+                    @file_put_contents($sectionsMarker, date('c'));
+                }
             } catch (Throwable) {
                 // Skip silently if DB is temporarily unavailable
             }

@@ -347,6 +347,15 @@
                 <a href="{{ route('admin.today-result') }}" class="adm-nav-link {{ request()->routeIs('admin.today-result') ? 'active' : '' }}">⚡ WB Bazar Today Result</a>
                 <a href="{{ route('admin.tips', ['market' => 'west-bengal-bazar']) }}" class="adm-nav-link {{ request()->routeIs('admin.tips') ? 'active' : '' }}">🔥 WB Bazar Super Jodi</a>
                 <a href="{{ route('admin.panel-editor', ['market' => 'west-bengal-bazar']) }}" class="adm-nav-link {{ request()->routeIs('admin.panel-editor') ? 'active' : '' }}">📅 WB Bazar Panel Chart</a>
+
+                <div style="font-size:0.7rem; font-weight:800; letter-spacing:0.8px; color:#94a3b8; text-transform:uppercase; padding:10px 12px 2px;">
+                    Full Website Controls
+                </div>
+                <a href="{{ route('admin.sections') }}" class="adm-nav-link {{ request()->routeIs('admin.sections') ? 'active' : '' }}">🎛 Sections On/Off &amp; Custom</a>
+                <a href="{{ route('admin.markets') }}" class="adm-nav-link {{ request()->routeIs('admin.markets') ? 'active' : '' }}">🏛 All Night Markets</a>
+                <a href="{{ route('admin.result-widgets') }}" class="adm-nav-link {{ request()->routeIs('admin.result-widgets') ? 'active' : '' }}">⭐ Golden Ank &amp; Guessing</a>
+                <a href="{{ route('admin.blog') }}" class="adm-nav-link {{ request()->routeIs('admin.blog') ? 'active' : '' }}">📰 Blog Articles</a>
+                <a href="{{ route('admin.pages') }}" class="adm-nav-link {{ request()->routeIs('admin.pages') ? 'active' : '' }}">📄 Pages &amp; Messages</a>
                 <a href="{{ route('admin.settings') }}" class="adm-nav-link {{ request()->routeIs('admin.settings') ? 'active' : '' }}">⚙️ Settings &amp; Live Sync</a>
 
                 <div style="margin-top:auto; padding-top:14px; border-top:1px solid rgba(255,255,255,0.14); display:grid; gap:8px;">

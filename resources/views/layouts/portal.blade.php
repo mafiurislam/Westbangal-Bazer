@@ -44,37 +44,39 @@
         </div>
     </div>
 
-    <section class="wb-hero">
-        <div class="wb-hero-card">
-            <img class="wb-hero-bg" src="{{ asset(ltrim($settings['banner_path'] ?? 'images/hero-banner.jpg', '/')) }}" alt="West Bengal Bazar Banner">
-            <div class="wb-hero-overlay"></div>
-            <div class="wb-hero-content">
-                <div class="wb-hero-text">
-                    <div class="wb-live-pill">
-                        <span class="wb-live-dot"></span>
-                        Night Live Results &bull; {{ now()->format('d M Y') }}
+    @if ($heroBannerEnabled ?? true)
+        <section class="wb-hero">
+            <div class="wb-hero-card">
+                <img class="wb-hero-bg" src="{{ asset(ltrim($settings['banner_path'] ?? 'images/hero-banner.jpg', '/')) }}" alt="West Bengal Bazar Banner">
+                <div class="wb-hero-overlay"></div>
+                <div class="wb-hero-content">
+                    <div class="wb-hero-text">
+                        <div class="wb-live-pill">
+                            <span class="wb-live-dot"></span>
+                            Night Live Results &bull; {{ now()->format('d M Y') }}
+                        </div>
+                        <h1 class="wb-hero-title">@yield('hero_title', $settings['hero_title'] ?? 'WEST BENGAL BAZAR')</h1>
+                        <p class="wb-hero-sub">@yield('hero_subtitle', $settings['hero_subtitle'] ?? 'Official Live Results, West Bengal Bazar Panel Chart & Jodi Records')</p>
+                        <div class="wb-hero-actions">
+                            <a href="{{ route('panel.record', 'west-bengal-bazar') }}" class="wb-btn wb-btn-gold">📊 West Bengal Panel Chart</a>
+                            <a href="{{ route('jodi.record', 'west-bengal-bazar') }}" class="wb-btn wb-btn-green">🔢 West Bengal Jodi Chart</a>
+                            <a href="{{ route('tips.index', 'west-bengal-bazar') }}" class="wb-btn wb-btn-outline">🎯 Tips &amp; Tricks</a>
+                            <a href="{{ route('final.ank') }}" class="wb-btn wb-btn-outline">⭐ Final Ank</a>
+                        </div>
                     </div>
-                    <h1 class="wb-hero-title">@yield('hero_title', $settings['hero_title'] ?? 'WEST BENGAL BAZAR')</h1>
-                    <p class="wb-hero-sub">@yield('hero_subtitle', $settings['hero_subtitle'] ?? 'Official Live Results, West Bengal Bazar Panel Chart & Jodi Records')</p>
-                    <div class="wb-hero-actions">
-                        <a href="{{ route('panel.record', 'west-bengal-bazar') }}" class="wb-btn wb-btn-gold">📊 West Bengal Panel Chart</a>
-                        <a href="{{ route('jodi.record', 'west-bengal-bazar') }}" class="wb-btn wb-btn-green">🔢 West Bengal Jodi Chart</a>
-                        <a href="{{ route('tips.index', 'west-bengal-bazar') }}" class="wb-btn wb-btn-outline">🎯 Tips &amp; Tricks</a>
-                        <a href="{{ route('final.ank') }}" class="wb-btn wb-btn-outline">⭐ Final Ank</a>
-                    </div>
-                </div>
 
-                <div class="wb-hero-badge-box">
-                    <img src="{{ asset(ltrim($settings['badge_path'] ?? 'images/live-badge.jpg', '/')) }}" alt="Live Analytics Badge">
-                    <div style="color: #fff;">
-                        <div style="font-size: 0.72rem; color: #fde047; font-weight: 800; text-transform: uppercase;">Golden Ank</div>
-                        <div style="font-size: 1.25rem; font-weight: 900; letter-spacing: 1px;">{{ $settings['golden_ank'] ?? '6 - 7 - 9 - 0' }}</div>
-                        <div style="font-size: 0.72rem; color: #6ee7b7; font-weight: 700;">Auto-Sync Night Only</div>
+                    <div class="wb-hero-badge-box">
+                        <img src="{{ asset(ltrim($settings['badge_path'] ?? 'images/live-badge.jpg', '/')) }}" alt="Live Analytics Badge">
+                        <div style="color: #fff;">
+                            <div style="font-size: 0.72rem; color: #fde047; font-weight: 800; text-transform: uppercase;">Golden Ank</div>
+                            <div style="font-size: 1.25rem; font-weight: 900; letter-spacing: 1px;">{{ $settings['golden_ank'] ?? '6 - 7 - 9 - 0' }}</div>
+                            <div style="font-size: 0.72rem; color: #6ee7b7; font-weight: 700;">Auto-Sync Night Only</div>
+                        </div>
                     </div>
                 </div>
             </div>
-        </div>
-    </section>
+        </section>
+    @endif
 
     <main class="wb-container" id="top">
         @yield('content')

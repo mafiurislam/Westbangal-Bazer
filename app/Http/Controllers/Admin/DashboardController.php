@@ -13,6 +13,7 @@ use App\Models\PanelWeek;
 use App\Models\SiteSetting;
 use App\Models\TipTrick;
 use App\Models\User;
+use App\Models\WebsiteSection;
 use App\Services\KalyanChartSyncService;
 use App\Services\MatkaResultService;
 use Carbon\Carbon;
@@ -75,6 +76,8 @@ class DashboardController extends Controller
             ->take(8)
             ->get();
 
+        $sections = WebsiteSection::query()->orderBy('sort_order')->orderBy('id')->get();
+
         return view('admin.dashboard', compact(
             'settings',
             'markets',
@@ -84,7 +87,8 @@ class DashboardController extends Controller
             'stats',
             'recentEntries',
             'guessings',
-            'tips'
+            'tips',
+            'sections'
         ));
     }
 
@@ -873,5 +877,92 @@ class DashboardController extends Controller
         }
 
         return back()->with('success', 'Result Center weekly charts & Aaj Kya Pass Hua updated.');
+    }
+
+    public function sections(): View
+    {
+        $settings = SiteSetting::allAsMap();
+        $sections = WebsiteSection::query()->orderBy('sort_order')->orderBy('id')->get();
+
+        return view('admin.sections', compact('settings', 'sections'));
+    }
+
+    public function storeSection(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:140'],
+            'subtitle' => ['nullable', 'string', 'max:255'],
+            'content' => ['nullable', 'string', 'max:5000'],
+            'theme_color' => ['required', 'in:gold,blue,pink,emerald,black'],
+            'sort_order' => ['nullable', 'integer', 'min:0', 'max:999'],
+        ]);
+
+        $baseKey = Str::slug($validated['name']) ?: 'custom-section';
+        $key = $baseKey;
+        $counter = 1;
+        while (WebsiteSection::query()->where('key', $key)->exists()) {
+            $key = $baseKey.'-'.$counter++;
+        }
+
+        WebsiteSection::query()->create([
+            'key' => $key,
+            'name' => $validated['name'],
+            'section_type' => 'custom',
+            'subtitle' => $validated['subtitle'] ?? null,
+            'content' => $validated['content'] ?? null,
+            'theme_color' => $validated['theme_color'],
+            'is_enabled' => $request->boolean('is_enabled', true),
+            'sort_order' => $validated['sort_order'] ?? 20,
+        ]);
+
+        return back()->with('success', "Custom section '{$validated['name']}' created and added to website!");
+    }
+
+    public function updateSection(Request $request, WebsiteSection $section): RedirectResponse
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:140'],
+            'subtitle' => ['nullable', 'string', 'max:255'],
+            'content' => ['nullable', 'string', 'max:5000'],
+            'theme_color' => ['required', 'in:gold,blue,pink,emerald,black'],
+            'sort_order' => ['required', 'integer', 'min:0', 'max:999'],
+        ]);
+
+        $section->update([
+            'name' => $validated['name'],
+            'subtitle' => $validated['subtitle'] ?? null,
+            'content' => $validated['content'] ?? null,
+            'theme_color' => $validated['theme_color'],
+            'sort_order' => $validated['sort_order'],
+            'is_enabled' => $request->boolean('is_enabled'),
+        ]);
+
+        return back()->with('success', "Section '{$section->name}' updated!");
+    }
+
+    public function toggleSection(WebsiteSection $section): RedirectResponse
+    {
+        $section->update([
+            'is_enabled' => ! $section->is_enabled,
+        ]);
+
+        $state = $section->is_enabled ? 'ON (Visible)' : 'OFF (Hidden)';
+
+        return back()->with('success', "Section '{$section->name}' switched {$state}!");
+    }
+
+    public function deleteSection(WebsiteSection $section): RedirectResponse
+    {
+        $name = $section->name;
+        $section->delete();
+
+        return back()->with('success', "Section '{$name}' removed from website!");
+    }
+
+    public function restoreDefaultSections(): RedirectResponse
+    {
+        WebsiteSection::seedDefaults();
+
+        return back()->with('success', 'All default website sections restored cleanly.');
     }
 }

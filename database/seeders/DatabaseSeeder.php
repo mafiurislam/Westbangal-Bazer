@@ -11,6 +11,7 @@ use App\Models\PanelWeek;
 use App\Models\SiteSetting;
 use App\Models\TipTrick;
 use App\Models\User;
+use App\Models\WebsiteSection;
 use App\Services\MatkaResultService;
 use Carbon\Carbon;
 use Illuminate\Database\Seeder;
@@ -572,6 +573,8 @@ class DatabaseSeeder extends Seeder
         foreach ($pages as $page) {
             Page::query()->updateOrCreate(['slug' => $page['slug']], $page);
         }
+
+        WebsiteSection::seedDefaults();
     }
 
     private function buildPattiLookup(): array

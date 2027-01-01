@@ -263,7 +263,34 @@
         </div>
     </div>
 
-    {{-- Section 4: Live Refresh Engine & Lucky Numbers --}}
+    {{-- Section 4: Section-by-Section Website On/Off Control --}}
+    <div id="sec-visibility" class="adm-card" style="border:2px solid #6366f1; background:linear-gradient(180deg, #eef2ff 0%, #ffffff 100%);">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+            <h2 style="margin:0;">🎛 Website Sections — Instant ON / OFF Control</h2>
+            <a href="{{ route('admin.sections') }}" class="adm-btn adm-btn-indigo adm-btn-sm">+ Create / Edit / Delete All Sections →</a>
+        </div>
+
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(250px, 1fr)); gap:8px;">
+            @foreach ($sections as $sec)
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:8px 12px; border:1.5px solid {{ $sec->is_enabled ? '#10b981' : '#cbd5e1' }}; border-radius:10px; background:{{ $sec->is_enabled ? '#f0fdf4' : '#f8fafc' }};">
+                    <div style="min-width:0;">
+                        <div style="font-size:0.82rem; font-weight:800; color:#0f172a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ $sec->name }}</div>
+                        <div style="font-size:0.7rem; font-weight:700; color:{{ $sec->is_enabled ? '#047857' : '#64748b' }};">
+                            {{ $sec->is_enabled ? '● ON (Visible)' : '○ OFF (Hidden)' }}
+                        </div>
+                    </div>
+                    <form method="POST" action="{{ route('admin.sections.toggle', $sec) }}">
+                        @csrf
+                        <button type="submit" class="adm-btn {{ $sec->is_enabled ? 'adm-btn-emerald' : 'adm-btn-danger' }} adm-btn-sm">
+                            {{ $sec->is_enabled ? 'ON' : 'OFF' }}
+                        </button>
+                    </form>
+                </div>
+            @endforeach
+        </div>
+    </div>
+
+    {{-- Section 5: Live Refresh Engine & Lucky Numbers --}}
     <div id="sec-refresh" class="adm-card" style="border:2px solid #0284c7; background:linear-gradient(180deg, #f0f9ff 0%, #ffffff 100%);">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
             <h2 style="margin:0;">⏱ Live Refresh Engine, Schedule &amp; Lucky Numbers Control</h2>

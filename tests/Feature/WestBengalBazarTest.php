@@ -8,6 +8,7 @@ use App\Models\Page;
 use App\Models\PanelEntry;
 use App\Models\TipTrick;
 use App\Models\User;
+use App\Models\WebsiteSection;
 use App\Services\KalyanChartSyncService;
 use App\Services\MainBazarSyncService;
 use App\Services\MatkaResultService;
@@ -371,10 +372,12 @@ HTML;
             ->assertSee('Section 1: West Bengal Bazar Today Result')
             ->assertSee('Section 2: West Bengal Bazar Super Jodi')
             ->assertSee('Section 3: West Bengal Bazar Panel')
+            ->assertSee('Website Sections')
             ->assertSee('WB Bazar Today Result')
             ->assertSee('WB Bazar Super Jodi')
-            ->assertDontSee('Blog Articles')
-            ->assertDontSee('Pages &amp; Messages', false);
+            ->assertSee('Sections On/Off &amp; Custom', false)
+            ->assertSee('Blog Articles')
+            ->assertSee('Pages &amp; Messages', false);
 
         $this->actingAs($admin)->get('/admin/panel-editor')->assertOk()
             ->assertSee('wb-pagination')
@@ -633,5 +636,67 @@ HTML;
         // Other markets like Main Bazar do not use the West Bengal lion roar video
         $this->get('/panel-chart-record/main-bazar')->assertOk()
             ->assertDontSee('data-wb-roar-stage');
+    }
+
+    public function test_admin_can_toggle_edit_create_and_delete_website_sections(): void
+    {
+        $admin = User::query()->where('email', 'admin@westbengalbazar.local')->firstOrFail();
+
+        $this->actingAs($admin)->get('/admin/sections')->assertOk()
+            ->assertSee('All Website Sections Manager');
+
+        $freeGuessing = WebsiteSection::query()->where('key', 'free_guessing')->firstOrFail();
+        $heroBanner = WebsiteSection::query()->where('key', 'hero_banner')->firstOrFail();
+
+        // Toggle Free Guessing & Hero Banner OFF => hidden on frontend
+        $this->actingAs($admin)->post('/admin/sections/'.$freeGuessing->id.'/toggle')->assertRedirect();
+        $this->actingAs($admin)->post('/admin/sections/'.$heroBanner->id.'/toggle')->assertRedirect();
+
+        $this->get('/')->assertOk()
+            ->assertDontSee('FREE GUESSING DAILY')
+            ->assertDontSee('<section class="wb-hero">', false);
+
+        // Toggle both back ON => visible again
+        $this->actingAs($admin)->post('/admin/sections/'.$freeGuessing->id.'/toggle')->assertRedirect();
+        $this->actingAs($admin)->post('/admin/sections/'.$heroBanner->id.'/toggle')->assertRedirect();
+
+        $this->get('/')->assertOk()
+            ->assertSee('FREE GUESSING DAILY')
+            ->assertSee('<section class="wb-hero">', false);
+
+        // Create, update & delete custom section
+        $this->actingAs($admin)->post('/admin/sections', [
+            'name' => 'VIP Night Notice',
+            'subtitle' => 'Updated Notice',
+            'content' => 'Special 10 PM notice live!',
+            'theme_color' => 'gold',
+            'sort_order' => 4,
+            'is_enabled' => '1',
+        ])->assertRedirect();
+
+        $custom = WebsiteSection::query()->where('name', 'VIP Night Notice')->firstOrFail();
+        $this->get('/')->assertOk()->assertSee('VIP Night Notice')->assertSee('Special 10 PM notice live!');
+
+        $this->actingAs($admin)->put('/admin/sections/'.$custom->id, [
+            'name' => 'VIP Special Update',
+            'subtitle' => 'Daily',
+            'content' => 'Updated notice body.',
+            'theme_color' => 'blue',
+            'sort_order' => 4,
+            'is_enabled' => '1',
+        ])->assertRedirect();
+
+        $this->get('/')->assertOk()->assertSee('VIP Special Update')->assertSee('Updated notice body.');
+
+        $this->actingAs($admin)->delete('/admin/sections/'.$custom->id)->assertRedirect();
+        $this->get('/')->assertOk()->assertDontSee('VIP Special Update');
+
+        // Deleting a default section removes it until Restored
+        $seoSec = WebsiteSection::query()->where('key', 'seo_intro_box')->firstOrFail();
+        $this->actingAs($admin)->delete('/admin/sections/'.$seoSec->id)->assertRedirect();
+        $this->get('/')->assertOk()->assertDontSee('RESULT UPDATES &mdash;', false);
+
+        $this->actingAs($admin)->post('/admin/sections/restore-defaults')->assertRedirect();
+        $this->get('/')->assertOk()->assertSee('RESULT UPDATES &mdash;', false);
     }
 }

@@ -10,6 +10,7 @@ use App\Models\Page;
 use App\Models\PanelEntry;
 use App\Models\SiteSetting;
 use App\Models\TipTrick;
+use App\Models\WebsiteSection;
 use App\Services\KalyanChartSyncService;
 use App\Services\MatkaResultService;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
@@ -51,6 +52,11 @@ class PortalController extends Controller
             : collect();
 
         $guessings = FreeGuessing::query()->orderBy('sort_order')->get();
+        $homeSections = WebsiteSection::query()
+            ->where('is_enabled', true)
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->get();
 
         return view('portal.home', compact(
             'settings',
@@ -63,7 +69,8 @@ class PortalController extends Controller
             'mainBazarTip',
             'primaryWeeks',
             'mainBazarWeeks',
-            'guessings'
+            'guessings',
+            'homeSections'
         ));
     }
 

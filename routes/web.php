@@ -124,6 +124,13 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
     Route::put('/users/{user}', [DashboardController::class, 'updateUser'])->name('users.update');
     Route::delete('/users/{user}', [DashboardController::class, 'deleteUser'])->name('users.delete');
 
+    Route::get('/sections', [DashboardController::class, 'sections'])->name('sections');
+    Route::post('/sections', [DashboardController::class, 'storeSection'])->name('sections.store');
+    Route::put('/sections/{section}', [DashboardController::class, 'updateSection'])->name('sections.update');
+    Route::post('/sections/{section}/toggle', [DashboardController::class, 'toggleSection'])->name('sections.toggle');
+    Route::delete('/sections/{section}', [DashboardController::class, 'deleteSection'])->name('sections.delete');
+    Route::post('/sections/restore-defaults', [DashboardController::class, 'restoreDefaultSections'])->name('sections.restore');
+
     Route::get('/pages', [DashboardController::class, 'pages'])->name('pages');
     Route::post('/pages', [DashboardController::class, 'storePage'])->name('pages.store');
     Route::put('/pages/{page}', [DashboardController::class, 'updatePage'])->name('pages.update');
