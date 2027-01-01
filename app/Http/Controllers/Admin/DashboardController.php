@@ -29,12 +29,32 @@ class DashboardController extends Controller
     {
         $settings = SiteSetting::allAsMap();
         $markets = Market::query()->where('session_type', 'night')->orderBy('sort_order')->orderBy('id')->get();
+        $wbMarket = $markets->firstWhere('slug', 'west-bengal-bazar') ?? $markets->first();
+
+        $wbTip = $wbMarket
+            ? TipTrick::query()
+                ->where('market_id', $wbMarket->id)
+                ->whereDate('tip_date', '<=', now()->addDays(2))
+                ->orderByDesc('tip_date')
+                ->orderByDesc('id')
+                ->first()
+            : null;
+
+        $wbEntries = $wbMarket
+            ? PanelEntry::query()
+                ->where('market_id', $wbMarket->id)
+                ->orderByDesc('entry_date')
+                ->orderByDesc('id')
+                ->take(10)
+                ->get()
+            : collect();
+
         $stats = [
             'markets' => $markets->count(),
             'active_markets' => $markets->where('is_active', true)->count(),
-            'weeks' => PanelWeek::query()->count(),
-            'entries' => PanelEntry::query()->count(),
-            'tips' => TipTrick::query()->count(),
+            'weeks' => $wbMarket ? $wbMarket->panelWeeks()->count() : PanelWeek::query()->count(),
+            'entries' => $wbMarket ? $wbMarket->panelEntries()->count() : PanelEntry::query()->count(),
+            'tips' => $wbMarket ? $wbMarket->tipsTricks()->count() : TipTrick::query()->count(),
             'widgets' => FreeGuessing::query()->count(),
             'unread_messages' => ContactMessage::query()->where('is_read', false)->count(),
         ];
@@ -58,11 +78,43 @@ class DashboardController extends Controller
         return view('admin.dashboard', compact(
             'settings',
             'markets',
+            'wbMarket',
+            'wbTip',
+            'wbEntries',
             'stats',
             'recentEntries',
             'guessings',
             'tips'
         ));
+    }
+
+    public function todayResult(): View
+    {
+        $settings = SiteSetting::allAsMap();
+        $markets = Market::query()->where('session_type', 'night')->orderBy('sort_order')->orderBy('id')->get();
+        $wbMarket = $markets->firstWhere('slug', 'west-bengal-bazar') ?? $markets->firstOrFail();
+
+        $entries = PanelEntry::query()
+            ->where('market_id', $wbMarket->id)
+            ->orderByDesc('entry_date')
+            ->orderByDesc('id')
+            ->paginate(15);
+
+        return view('admin.today-result', compact('settings', 'markets', 'wbMarket', 'entries'));
+    }
+
+    public function resetMarketResult(Market $market): RedirectResponse
+    {
+        $market->update([
+            'open_patti' => null,
+            'jodi' => null,
+            'close_patti' => null,
+            'live_status' => 'loading',
+            'final_ank' => null,
+            'last_result_at' => now(),
+        ]);
+
+        return back()->with('success', "{$market->name} live result cleared to Loading... status.");
     }
 
     public function updateRefreshConfig(Request $request): RedirectResponse
@@ -331,13 +383,27 @@ class DashboardController extends Controller
         return back()->with('success', 'Weekly row removed.');
     }
 
-    public function tips(): View
+    public function tips(Request $request): View
     {
         $settings = SiteSetting::allAsMap();
         $markets = Market::query()->where('session_type', 'night')->orderBy('sort_order')->get();
-        $tips = TipTrick::query()->with('market')->whereHas('market', fn ($q) => $q->where('session_type', 'night'))->orderByDesc('tip_date')->orderByDesc('id')->paginate(12);
+        $selectedSlug = $request->query('market');
+        $selectedMarket = $selectedSlug ? $markets->firstWhere('slug', $selectedSlug) : null;
 
-        return view('admin.tips', compact('settings', 'markets', 'tips'));
+        $tipsQuery = TipTrick::query()
+            ->with('market')
+            ->whereHas('market', fn ($q) => $q->where('session_type', 'night'))
+            ->whereDate('tip_date', '<=', now()->addDays(2))
+            ->orderByDesc('tip_date')
+            ->orderByDesc('id');
+
+        if ($selectedMarket) {
+            $tipsQuery->where('market_id', $selectedMarket->id);
+        }
+
+        $tips = $tipsQuery->paginate(12)->withQueryString();
+
+        return view('admin.tips', compact('settings', 'markets', 'tips', 'selectedMarket'));
     }
 
     public function storeTip(Request $request): RedirectResponse
@@ -347,14 +413,25 @@ class DashboardController extends Controller
             'tip_date' => ['required', 'date'],
             'super_jodi' => ['required', 'string', 'max:80'],
             'note_badge' => ['required', 'string', 'max:50'],
-            'first_rows' => ['required', 'array', 'min:1'],
-            'first_colors' => ['required', 'array', 'min:1'],
-            'run_rows' => ['required', 'array', 'min:1'],
-            'run_colors' => ['required', 'array', 'min:1'],
+            'first_rows' => ['nullable', 'array'],
+            'first_colors' => ['nullable', 'array'],
+            'run_rows' => ['nullable', 'array'],
+            'run_colors' => ['nullable', 'array'],
         ]);
 
-        $firstTurn = $this->parseTurnGrid($validated['first_rows'], $validated['first_colors'], '**');
-        $runningTurn = $this->parseTurnGrid($validated['run_rows'], $validated['run_colors'], '??');
+        $defaultMatrix = fn (string $fallback) => array_fill(
+            0,
+            4,
+            array_fill(0, 6, ['val' => $fallback, 'color' => 'white'])
+        );
+
+        $firstTurn = ! empty($validated['first_rows'])
+            ? $this->parseTurnGrid($validated['first_rows'], $validated['first_colors'] ?? [], '**')
+            : $defaultMatrix('**');
+
+        $runningTurn = ! empty($validated['run_rows'])
+            ? $this->parseTurnGrid($validated['run_rows'], $validated['run_colors'] ?? [], '??')
+            : $defaultMatrix('??');
 
         TipTrick::query()->create([
             'market_id' => $validated['market_id'],
@@ -366,7 +443,7 @@ class DashboardController extends Controller
             'is_active' => true,
         ]);
 
-        return back()->with('success', 'Daily Tips & Tricks card added.');
+        return back()->with('success', 'Super Jodi & Tips card created and published!');
     }
 
     public function updateTip(Request $request, TipTrick $tip): RedirectResponse
@@ -376,23 +453,31 @@ class DashboardController extends Controller
             'tip_date' => ['required', 'date'],
             'super_jodi' => ['required', 'string', 'max:80'],
             'note_badge' => ['required', 'string', 'max:50'],
-            'first_rows' => ['required', 'array', 'min:1'],
-            'first_colors' => ['required', 'array', 'min:1'],
-            'run_rows' => ['required', 'array', 'min:1'],
-            'run_colors' => ['required', 'array', 'min:1'],
+            'first_rows' => ['nullable', 'array'],
+            'first_colors' => ['nullable', 'array'],
+            'run_rows' => ['nullable', 'array'],
+            'run_colors' => ['nullable', 'array'],
         ]);
+
+        $firstTurn = ! empty($validated['first_rows'])
+            ? $this->parseTurnGrid($validated['first_rows'], $validated['first_colors'] ?? [], '**')
+            : ($tip->first_turn ?? []);
+
+        $runningTurn = ! empty($validated['run_rows'])
+            ? $this->parseTurnGrid($validated['run_rows'], $validated['run_colors'] ?? [], '??')
+            : ($tip->running_turn ?? []);
 
         $tip->update([
             'market_id' => $validated['market_id'],
             'tip_date' => $validated['tip_date'],
-            'first_turn' => $this->parseTurnGrid($validated['first_rows'], $validated['first_colors'], '**'),
-            'running_turn' => $this->parseTurnGrid($validated['run_rows'], $validated['run_colors'], '??'),
+            'first_turn' => $firstTurn,
+            'running_turn' => $runningTurn,
             'super_jodi' => $validated['super_jodi'],
             'note_badge' => $validated['note_badge'],
             'is_active' => $request->boolean('is_active', true),
         ]);
 
-        return back()->with('success', 'Tips & Tricks card updated.');
+        return back()->with('success', 'Super Jodi & Tips card updated!');
     }
 
     public function deleteTip(TipTrick $tip): RedirectResponse

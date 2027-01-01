@@ -2,7 +2,13 @@
     <div class="kc-tips-block"
          @if ($market->slug === 'main-bazar') data-main-bazar-tip data-tip-sig="{{ ($tip->tip_date?->toDateString() ?? '').'|'.$tip->super_jodi }}" @endif>
         <div class="kc-result-btn">{{ $market->name }}</div>
-        <div class="kc-date-bar">{{ optional($tip->tip_date)->format('d/m/Y') ?? now()->format('d/m/Y') }}</div>
+        <div class="kc-date-bar">
+            @if ($market->slug === 'west-bengal-bazar' && empty($isArchiveList))
+                {{ now('Asia/Kolkata')->format('d/m/Y') }}
+            @else
+                {{ optional($tip->tip_date)->format('d/m/Y') ?? now('Asia/Kolkata')->format('d/m/Y') }}
+            @endif
+        </div>
 
         <div class="kc-turns-stack">
             <div class="kc-turn-wrap">

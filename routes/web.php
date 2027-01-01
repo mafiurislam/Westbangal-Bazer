@@ -84,7 +84,9 @@ Route::post('/admin/logout', [AuthController::class, 'logout'])->name('admin.log
 // Protected Admin Dashboard (Full CRUD)
 Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
     Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+    Route::get('/today-result', [DashboardController::class, 'todayResult'])->name('today-result');
     Route::post('/publish-result', [DashboardController::class, 'publishResult'])->name('publish-result');
+    Route::post('/markets/{market}/reset', [DashboardController::class, 'resetMarketResult'])->name('markets.reset');
     Route::post('/refresh-config', [DashboardController::class, 'updateRefreshConfig'])->name('refresh-config.update');
     Route::post('/force-sync-now', [DashboardController::class, 'forceSyncNow'])->name('force-sync-now');
 

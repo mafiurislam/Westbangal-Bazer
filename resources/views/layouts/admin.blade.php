@@ -340,14 +340,14 @@
             </div>
 
             <div id="admNavGroup" class="adm-nav-group">
-                <a href="{{ route('admin.dashboard') }}" class="adm-nav-link {{ request()->routeIs('admin.dashboard') ? 'active' : '' }}">📊 Dashboard &amp; Publish</a>
-                <a href="{{ route('admin.markets') }}" class="adm-nav-link {{ request()->routeIs('admin.markets') ? 'active' : '' }}">🏛 Markets Manager</a>
-                <a href="{{ route('admin.panel-editor') }}" class="adm-nav-link {{ request()->routeIs('admin.panel-editor') ? 'active' : '' }}">📅 Panel &amp; Jodi Editor</a>
-                <a href="{{ route('admin.tips') }}" class="adm-nav-link {{ request()->routeIs('admin.tips') ? 'active' : '' }}">🎯 Tips, Turn &amp; Super Jodi</a>
-                <a href="{{ route('admin.result-widgets') }}" class="adm-nav-link {{ request()->routeIs('admin.result-widgets') ? 'active' : '' }}">⭐ Golden Ank &amp; Guessing</a>
-                <a href="{{ route('admin.blog') }}" class="adm-nav-link {{ request()->routeIs('admin.blog') ? 'active' : '' }}">📰 Blog Articles</a>
-                <a href="{{ route('admin.settings') }}" class="adm-nav-link {{ request()->routeIs('admin.settings') ? 'active' : '' }}">🎨 Header, Banner &amp; Settings</a>
-                <a href="{{ route('admin.pages') }}" class="adm-nav-link {{ request()->routeIs('admin.pages') ? 'active' : '' }}">📄 Pages &amp; Messages</a>
+                <div style="font-size:0.7rem; font-weight:800; letter-spacing:0.8px; color:#94a3b8; text-transform:uppercase; padding:4px 12px 2px;">
+                    West Bengal Bazar
+                </div>
+                <a href="{{ route('admin.dashboard') }}" class="adm-nav-link {{ request()->routeIs('admin.dashboard') ? 'active' : '' }}">📊 Dashboard Overview</a>
+                <a href="{{ route('admin.today-result') }}" class="adm-nav-link {{ request()->routeIs('admin.today-result') ? 'active' : '' }}">⚡ WB Bazar Today Result</a>
+                <a href="{{ route('admin.tips', ['market' => 'west-bengal-bazar']) }}" class="adm-nav-link {{ request()->routeIs('admin.tips') ? 'active' : '' }}">🔥 WB Bazar Super Jodi</a>
+                <a href="{{ route('admin.panel-editor', ['market' => 'west-bengal-bazar']) }}" class="adm-nav-link {{ request()->routeIs('admin.panel-editor') ? 'active' : '' }}">📅 WB Bazar Panel Chart</a>
+                <a href="{{ route('admin.settings') }}" class="adm-nav-link {{ request()->routeIs('admin.settings') ? 'active' : '' }}">⚙️ Settings &amp; Live Sync</a>
 
                 <div style="margin-top:auto; padding-top:14px; border-top:1px solid rgba(255,255,255,0.14); display:grid; gap:8px;">
                     <a href="{{ route('home') }}" target="_blank" class="adm-btn adm-btn-cyan">🌐 View Live Website ↗</a>
@@ -362,23 +362,16 @@
         <div class="adm-main">
             <header class="adm-topbar">
                 <div>
-                    <strong style="font-size:1.05rem;">@yield('page_title', 'Admin Dashboard')</strong>
+                    <strong style="font-size:1.05rem;">@yield('page_title', 'West Bengal Bazar Admin Dashboard')</strong>
                 </div>
                 <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; font-size:0.84rem; color:#475569;">
-                    <span>Signed in as <strong>{{ auth()->user()->name }}</strong></span>
-                    <a href="{{ route('panel.record', 'west-bengal-bazar') }}" target="_blank" class="adm-btn adm-btn-magenta adm-btn-sm">📊 Live Panel Chart ↗</a>
+                    <span style="background:#f1f5f9; padding:5px 10px; border-radius:8px; font-weight:700; color:#0f172a;">📅 {{ now('Asia/Kolkata')->format('d M Y') }}</span>
+                    <span>Admin: <strong>{{ auth()->user()->name }}</strong></span>
+                    <a href="{{ route('home') }}" target="_blank" class="adm-btn adm-btn-magenta adm-btn-sm">🌐 Live Site ↗</a>
                 </div>
             </header>
 
             <div class="adm-content">
-                <div class="adm-quick-pills">
-                    <a href="{{ route('admin.dashboard') }}" class="adm-btn adm-btn-gold adm-btn-sm">⚡ Quick Publish</a>
-                    <a href="{{ route('admin.markets') }}" class="adm-btn adm-btn-primary adm-btn-sm">🏛 Markets</a>
-                    <a href="{{ route('admin.panel-editor') }}" class="adm-btn adm-btn-emerald adm-btn-sm">📅 Edit Panel Cells</a>
-                    <a href="{{ route('admin.tips') }}" class="adm-btn adm-btn-magenta adm-btn-sm">🎯 Tips &amp; Super Jodi</a>
-                    <a href="{{ route('admin.result-widgets') }}" class="adm-btn adm-btn-indigo adm-btn-sm">⭐ Golden Ank &amp; Guessing</a>
-                    <a href="{{ route('admin.settings') }}" class="adm-btn adm-btn-cyan adm-btn-sm">🎨 Settings</a>
-                </div>
 
                 @if (session('success'))
                     <div class="adm-alert-success">✓ {{ session('success') }}</div>

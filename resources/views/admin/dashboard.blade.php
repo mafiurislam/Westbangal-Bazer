@@ -1,65 +1,264 @@
 @extends('layouts.admin')
 
-@section('title', 'Dashboard & Full Website Results CRUD')
-@section('page_title', 'All-in-One Website & Results Management Dashboard')
+@section('title', 'West Bengal Bazar Management Dashboard')
+@section('page_title', 'West Bengal Bazar — Control Dashboard')
 
 @section('content')
+    {{-- Top Live Hero Card for West Bengal Bazar --}}
+    @if ($wbMarket)
+        <div class="adm-card" style="background:linear-gradient(135deg, #061024 0%, #1e1b4b 58%, #064e3b 100%); color:#ffffff; border:2px solid #f59e0b;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:14px;">
+                <div>
+                    <div style="font-size:0.74rem; font-weight:800; color:#fde047; text-transform:uppercase; letter-spacing:1px;">Primary Market Control Center</div>
+                    <h2 style="margin:4px 0; color:#ffffff; font-size:1.55rem;">{{ $wbMarket->name }}</h2>
+                    <div style="font-size:0.86rem; color:#e2e8f0;">
+                        Frontend Auto Date: <strong style="color:#6ee7b7;">{{ now('Asia/Kolkata')->format('d/m/Y') }}</strong> &bull;
+                        Live Result: <strong style="color:#fde047;">{{ $wbMarket->formatted_result }}</strong> &bull;
+                        Super Jodi: <strong style="color:#f9a8d4;">{{ $wbTip?->super_jodi ?? 'Not Set' }}</strong>
+                    </div>
+                </div>
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                    <a href="{{ route('admin.today-result') }}" class="adm-btn adm-btn-gold adm-btn-sm">⚡ WB Today Result</a>
+                    <a href="{{ route('admin.tips', ['market' => 'west-bengal-bazar']) }}" class="adm-btn adm-btn-magenta adm-btn-sm">🔥 WB Super Jodi</a>
+                    <form method="POST" action="{{ route('admin.force-sync-now') }}">
+                        @csrf
+                        <button type="submit" class="adm-btn adm-btn-emerald adm-btn-sm">↻ Force Sync Now</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    @endif
+
+    {{-- Focused West Bengal Bazar Stats --}}
     <div class="adm-grid-stats">
-        <div class="adm-stat" style="border-color:#3b82f6;">
-            <div class="adm-stat-label">Active Markets</div>
-            <div class="adm-stat-val" style="color:#1e40af;">{{ $stats['active_markets'] }} / {{ $stats['markets'] }}</div>
-        </div>
-        <div class="adm-stat" style="border-color:#10b981;">
-            <div class="adm-stat-label">Panel Chart Weeks</div>
-            <div class="adm-stat-val" style="color:#047857;">{{ number_format($stats['weeks']) }}</div>
-        </div>
         <div class="adm-stat" style="border-color:#f59e0b;">
-            <div class="adm-stat-label">Total Chart Entries</div>
-            <div class="adm-stat-val" style="color:#b45309;">{{ number_format($stats['entries']) }}</div>
+            <div class="adm-stat-label">WB Today Result</div>
+            <div class="adm-stat-val" style="color:#b45309; font-size:1.35rem;">{{ $wbMarket?->formatted_result ?? 'Loading...' }}</div>
         </div>
         <div class="adm-stat" style="border-color:#ec4899;">
-            <div class="adm-stat-label">Tips &amp; Super Jodi</div>
+            <div class="adm-stat-label">WB Super Jodi Cards</div>
             <div class="adm-stat-val" style="color:#be185d;">{{ $stats['tips'] }}</div>
         </div>
-        <div class="adm-stat" style="border-color:#6366f1;">
-            <div class="adm-stat-label">Free Guessing Cards</div>
-            <div class="adm-stat-val" style="color:#4338ca;">{{ $stats['widgets'] }}</div>
+        <div class="adm-stat" style="border-color:#10b981;">
+            <div class="adm-stat-label">WB Panel Weeks</div>
+            <div class="adm-stat-val" style="color:#047857;">{{ number_format($stats['weeks']) }}</div>
         </div>
-        <div class="adm-stat" style="border-color:{{ $stats['unread_messages'] > 0 ? '#ef4444' : '#10b981' }};">
-            <div class="adm-stat-label">Unread Messages</div>
-            <div class="adm-stat-val" style="color:{{ $stats['unread_messages'] > 0 ? '#dc2626' : '#059669' }};">
-                {{ $stats['unread_messages'] }}
-            </div>
+        <div class="adm-stat" style="border-color:#3b82f6;">
+            <div class="adm-stat-label">WB Chart Entries</div>
+            <div class="adm-stat-val" style="color:#1e40af;">{{ number_format($stats['entries']) }}</div>
         </div>
     </div>
 
-    {{-- Section Jump Pills inside Main Dashboard --}}
-    <div class="adm-card" style="border:2px solid #0f766e; background:linear-gradient(180deg, #f0fdf4 0%, #ffffff 100%);">
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
-            <h2 style="margin:0;">🎛 Manage Every Result System &amp; Feature Directly Below</h2>
-            <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                <a href="{{ route('admin.blog') }}" class="adm-btn adm-btn-gold adm-btn-sm">📰 Blog CRUD</a>
-                <a href="{{ route('admin.pages') }}" class="adm-btn adm-btn-cyan adm-btn-sm">📄 Pages &amp; Messages</a>
-                <a href="{{ route('admin.settings') }}" class="adm-btn adm-btn-primary adm-btn-sm">🎨 Logo, Banner &amp; Users</a>
+    {{-- Section 1: West Bengal Bazar Today Result (Create, Update, Edit, Delete/Reset) --}}
+    @if ($wbMarket)
+        <div id="sec-wb-today" class="adm-card" style="border:2px solid #f59e0b; background:linear-gradient(180deg, #fffbeb 0%, #ffffff 100%);">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+                <h2 style="margin:0;">⚡ Section 1: West Bengal Bazar Today Result (Create / Update / Edit / Reset)</h2>
+                <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                    <a href="{{ route('admin.today-result') }}" class="adm-btn adm-btn-primary adm-btn-sm">Open Dedicated Today Result Page →</a>
+                    <form method="POST" action="{{ route('admin.markets.reset', $wbMarket) }}" onsubmit="return confirm('Reset West Bengal Bazar result to Loading...?')">
+                        @csrf
+                        <button type="submit" class="adm-btn adm-btn-danger adm-btn-sm">Clear Result</button>
+                    </form>
+                </div>
+            </div>
+
+            <form method="POST" action="{{ route('admin.publish-result') }}" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap:12px; align-items:end;">
+                @csrf
+                <div>
+                    <label style="font-size:0.8rem; font-weight:700;">Market</label>
+                    <select name="market_id" id="pubMarketSelect" class="adm-select" required>
+                        @foreach ($markets as $m)
+                            <option value="{{ $m->id }}" {{ $m->slug === 'west-bengal-bazar' ? 'selected' : '' }}>
+                                {{ $m->name }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div>
+                    <label style="font-size:0.8rem; font-weight:700;">Result Date</label>
+                    <input type="date" name="entry_date" value="{{ now('Asia/Kolkata')->toDateString() }}" class="adm-input" required>
+                </div>
+
+                <div>
+                    <label style="font-size:0.8rem; font-weight:700;">Open Patti (3 digits)</label>
+                    <input type="text" name="open_patti" id="pubOpen" value="{{ $wbMarket->open_patti !== '***' ? $wbMarket->open_patti : '' }}" maxlength="3" placeholder="e.g. 189" class="adm-input" oninput="previewMatkaFormula()">
+                </div>
+
+                <div>
+                    <label style="font-size:0.8rem; font-weight:700;">Close Patti (optional)</label>
+                    <input type="text" name="close_patti" id="pubClose" value="{{ $wbMarket->close_patti !== '***' ? $wbMarket->close_patti : '' }}" maxlength="3" placeholder="e.g. 130" class="adm-input" oninput="previewMatkaFormula()">
+                </div>
+
+                <div>
+                    <label style="font-size:0.8rem; font-weight:700;">Jodi Override</label>
+                    <input type="text" name="jodi_override" maxlength="2" placeholder="Auto" class="adm-input">
+                </div>
+
+                <div>
+                    <label style="font-size:0.8rem; font-weight:700;">Color Rule</label>
+                    <select name="color_mode" id="pubColor" class="adm-select" onchange="previewMatkaFormula()">
+                        <option value="auto">Auto (Double / 5-Cut)</option>
+                        <option value="red">Force Red</option>
+                        <option value="black">Force Black</option>
+                        <option value="green">Force Green</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label style="display:flex; align-items:center; gap:6px; font-size:0.82rem; font-weight:700; margin-bottom:6px;">
+                        <input type="checkbox" name="is_holiday" value="1" id="pubHoliday" onchange="previewMatkaFormula()"> Holiday (***-**-***)
+                    </label>
+                    <label style="display:flex; align-items:center; gap:6px; font-size:0.82rem; font-weight:700;">
+                        <input type="checkbox" name="mark_live" value="1" checked> Mark as Latest Live
+                    </label>
+                </div>
+
+                <div>
+                    <button type="submit" class="adm-btn adm-btn-emerald" style="width:100%;">🚀 Save Today Result</button>
+                </div>
+            </form>
+
+            <div id="formulaPreview" style="margin-top:12px; padding:10px 14px; background:#ffffff; border:1.5px dashed #f59e0b; border-radius:10px; font-size:0.86rem; font-weight:700; color:#334155;">
+                Live Result on Website: <strong style="color:#9f1239;">{{ $wbMarket->formatted_result }}</strong> &bull; Enter Open/Close Patti to preview calculation.
             </div>
         </div>
-        <div style="display:flex; flex-wrap:wrap; gap:7px;">
-            <a href="#sec-refresh" class="adm-btn adm-btn-cyan adm-btn-sm">⏱ Refresh &amp; Schedule</a>
-            <a href="#sec-publish" class="adm-btn adm-btn-gold adm-btn-sm">⚡ Quick Publish</a>
-            <a href="#sec-markets" class="adm-btn adm-btn-primary adm-btn-sm">🏛 Night Markets ({{ $markets->count() }})</a>
-            <a href="#sec-cells" class="adm-btn adm-btn-emerald adm-btn-sm">📅 Panel/Jodi Cells</a>
-            <a href="#sec-guessing" class="adm-btn adm-btn-magenta adm-btn-sm">🎯 Free Guessing ({{ $guessings->count() }})</a>
-            <a href="#sec-tips" class="adm-btn adm-btn-danger adm-btn-sm">🔥 1st/Running Turn &amp; Super Jodi</a>
+    @endif
+
+    {{-- Section 2: West Bengal Bazar Super Jodi CRUD (Create, Edit, Update, Delete) --}}
+    @if ($wbMarket)
+        <div id="sec-wb-super-jodi" class="adm-card" style="border:2px solid #ec4899; background:linear-gradient(180deg, #fdf2f8 0%, #ffffff 100%);">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+                <h2 style="margin:0;">🔥 Section 2: West Bengal Bazar Super Jodi (Create, Update &amp; Delete)</h2>
+                <a href="{{ route('admin.tips', ['market' => 'west-bengal-bazar']) }}" class="adm-btn adm-btn-magenta adm-btn-sm">Manage Full 4×6 Turn Matrix →</a>
+            </div>
+
+            @if ($wbTip)
+                <div style="border:2px solid #ec4899; border-radius:12px; padding:14px; background:#ffffff; margin-bottom:14px;">
+                    <div style="font-size:0.78rem; font-weight:800; color:#be185d; text-transform:uppercase; margin-bottom:8px;">
+                        Edit Active West Bengal Bazar Super Jodi
+                    </div>
+                    <form method="POST" action="{{ route('admin.tips.update', $wbTip) }}" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:10px; align-items:end;">
+                        @csrf
+                        @method('PUT')
+                        <input type="hidden" name="market_id" value="{{ $wbMarket->id }}">
+                        <input type="hidden" name="is_active" value="1">
+                        <div>
+                            <label style="font-size:0.78rem; font-weight:700;">Record Date (Frontend auto-shows {{ now('Asia/Kolkata')->format('d/m/Y') }})</label>
+                            <input type="date" name="tip_date" value="{{ optional($wbTip->tip_date)->toDateString() ?? now('Asia/Kolkata')->toDateString() }}" class="adm-input" required>
+                        </div>
+                        <div>
+                            <label style="font-size:0.78rem; font-weight:700;">Super Jodi Numbers</label>
+                            <input type="text" name="super_jodi" value="{{ $wbTip->super_jodi }}" placeholder="76-71-26-21-12-17-62-67" class="adm-input" style="font-weight:800; color:#b91c1c;" required>
+                        </div>
+                        <div>
+                            <label style="font-size:0.78rem; font-weight:700;">Bottom Badge</label>
+                            <input type="text" name="note_badge" value="{{ $wbTip->note_badge }}" placeholder="SUPER CHANCE" class="adm-input" required>
+                        </div>
+                        <div style="display:flex; gap:6px;">
+                            <button type="submit" class="adm-btn adm-btn-emerald" style="flex:1;">💾 Update Super Jodi</button>
+                    </form>
+                            <form method="POST" action="{{ route('admin.tips.delete', $wbTip) }}" onsubmit="return confirm('Delete this Super Jodi card?')">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="adm-btn adm-btn-danger">Delete</button>
+                            </form>
+                        </div>
+                </div>
+            @endif
+
+            <details {{ $wbTip ? '' : 'open' }} style="border:1.5px dashed #ec4899; border-radius:12px; padding:12px; background:#fff;">
+                <summary style="cursor:pointer; font-weight:800; color:#be185d;">➕ Create New West Bengal Bazar Super Jodi Card</summary>
+                <form method="POST" action="{{ route('admin.tips.store') }}" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(175px, 1fr)); gap:10px; align-items:end; margin-top:10px;">
+                    @csrf
+                    <input type="hidden" name="market_id" value="{{ $wbMarket->id }}">
+                    <div>
+                        <label style="font-size:0.78rem; font-weight:700;">Date</label>
+                        <input type="date" name="tip_date" value="{{ now('Asia/Kolkata')->toDateString() }}" class="adm-input" required>
+                    </div>
+                    <div>
+                        <label style="font-size:0.78rem; font-weight:700;">Super Jodi Numbers</label>
+                        <input type="text" name="super_jodi" value="16-61-14-41-69-96-49-94" class="adm-input" required>
+                    </div>
+                    <div>
+                        <label style="font-size:0.78rem; font-weight:700;">Bottom Badge</label>
+                        <input type="text" name="note_badge" value="SUPER CHANCE" class="adm-input" required>
+                    </div>
+                    <div>
+                        <button type="submit" class="adm-btn adm-btn-magenta" style="width:100%;">Create Super Jodi</button>
+                    </div>
+                </form>
+            </details>
+        </div>
+    @endif
+
+    {{-- Section 3: West Bengal Bazar Panel & Jodi Entries CRUD --}}
+    <div id="sec-wb-cells" class="adm-card" style="border:2px solid #10b981;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
+            <h2 style="margin:0;">📅 Section 3: West Bengal Bazar Panel &amp; Jodi Entries (Edit, Update &amp; Delete)</h2>
+            <a href="{{ route('admin.panel-editor', ['market' => 'west-bengal-bazar']) }}" class="adm-btn adm-btn-emerald adm-btn-sm">Open Full Panel Chart Editor →</a>
+        </div>
+        <div style="overflow-x:auto;">
+            <table class="adm-table">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Open</th>
+                        <th>Jodi</th>
+                        <th>Close</th>
+                        <th>Color</th>
+                        <th>Flags</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse ($wbEntries as $entry)
+                        <tr>
+                            <form method="POST" action="{{ route('admin.panel-editor.entry.update') }}">
+                                @csrf
+                                <input type="hidden" name="panel_week_id" value="{{ $entry->panel_week_id }}">
+                                <input type="hidden" name="day_index" value="{{ $entry->day_index }}">
+                                <td><strong>{{ optional($entry->entry_date)->format('d M Y') }}</strong></td>
+                                <td style="width:85px;"><input type="text" name="open_patti" value="{{ $entry->open_patti }}" class="adm-input" style="padding:6px; text-align:center;"></td>
+                                <td style="width:70px;"><input type="text" name="jodi" value="{{ $entry->jodi }}" class="adm-input" style="padding:6px; text-align:center; font-weight:800;"></td>
+                                <td style="width:85px;"><input type="text" name="close_patti" value="{{ $entry->close_patti }}" class="adm-input" style="padding:6px; text-align:center;"></td>
+                                <td style="width:105px;">
+                                    <select name="color_mode" class="adm-select" style="padding:6px;">
+                                        @foreach (['auto' => 'Auto', 'red' => 'Red', 'black' => 'Black', 'green' => 'Green'] as $cv => $cl)
+                                            <option value="{{ $cv }}" {{ $entry->color_mode === $cv ? 'selected' : '' }}>{{ $cl }}</option>
+                                        @endforeach
+                                    </select>
+                                </td>
+                                <td style="font-size:0.74rem; white-space:nowrap;">
+                                    <label style="display:block;"><input type="checkbox" name="is_holiday" value="1" {{ $entry->is_holiday ? 'checked' : '' }}> Holiday</label>
+                                    <label style="display:block;"><input type="checkbox" name="is_live" value="1" {{ $entry->is_live ? 'checked' : '' }}> Live</label>
+                                </td>
+                                <td style="white-space:nowrap;">
+                                    <button type="submit" class="adm-btn adm-btn-emerald adm-btn-sm">Update</button>
+                            </form>
+                                    <form method="POST" action="{{ route('admin.panel-editor.entry.delete', $entry) }}" style="display:inline;" onsubmit="return confirm('Delete this entry?')">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="adm-btn adm-btn-danger adm-btn-sm">Delete</button>
+                                    </form>
+                                </td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="7" style="color:#64748b;">No panel entries yet for West Bengal Bazar.</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
         </div>
     </div>
 
-    {{-- 1. Live Refresh Interval, Primary Market, Schedule & Lucky Numbers --}}
+    {{-- Section 4: Live Refresh Engine & Lucky Numbers --}}
     <div id="sec-refresh" class="adm-card" style="border:2px solid #0284c7; background:linear-gradient(180deg, #f0f9ff 0%, #ffffff 100%);">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
             <h2 style="margin:0;">⏱ Live Refresh Engine, Schedule &amp; Lucky Numbers Control</h2>
             <form method="POST" action="{{ route('admin.force-sync-now') }}">
                 @csrf
-                <button type="submit" class="adm-btn adm-btn-emerald adm-btn-sm">↻ Force Sync All Live Timestamps Now</button>
+                <button type="submit" class="adm-btn adm-btn-emerald adm-btn-sm">↻ Force Sync Live Feeds Now</button>
             </form>
         </div>
 
@@ -103,7 +302,7 @@
             </div>
 
             <div>
-                <label style="font-size:0.78rem; font-weight:700;">Last Passing Record / Aaj Kya Pass Hua (Live Summary Box)</label>
+                <label style="font-size:0.78rem; font-weight:700;">Aaj Kya Pass Hua Summary</label>
                 <textarea name="aaj_kya_pass" rows="3" class="adm-textarea">{{ $settings['aaj_kya_pass'] ?? '' }}</textarea>
             </div>
 
@@ -111,349 +310,6 @@
                 <button type="submit" class="adm-btn adm-btn-cyan">💾 Save Refresh Settings &amp; Lucky Numbers</button>
             </div>
         </form>
-    </div>
-
-    {{-- 2. Quick Live Result Publisher --}}
-    <div id="sec-publish" class="adm-card" style="border:2px solid #f59e0b; background:linear-gradient(180deg, #fffbeb 0%, #ffffff 100%);">
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
-            <h2 style="margin:0;">⚡ Quick Result Publisher (Syncs Today's Result, Panel, Jodi, Passing &amp; API)</h2>
-            <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                <span class="adm-btn adm-btn-indigo adm-btn-sm" style="cursor:default;">🌙 Night Markets Only</span>
-            </div>
-        </div>
-
-        <form method="POST" action="{{ route('admin.publish-result') }}" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap:12px; align-items:end;">
-            @csrf
-            <div>
-                <label style="font-size:0.8rem; font-weight:700;">Market</label>
-                <select name="market_id" id="pubMarketSelect" class="adm-select" required>
-                    @foreach ($markets as $m)
-                        <option value="{{ $m->id }}" data-session="{{ $m->session_type }}" {{ $m->slug === 'west-bengal-bazar' ? 'selected' : '' }}>
-                            [{{ strtoupper($m->session_type) }}] {{ $m->name }}
-                        </option>
-                    @endforeach
-                </select>
-            </div>
-
-            <div>
-                <label style="font-size:0.8rem; font-weight:700;">Result Date</label>
-                <input type="date" name="entry_date" value="{{ now()->toDateString() }}" class="adm-input" required>
-            </div>
-
-            <div>
-                <label style="font-size:0.8rem; font-weight:700;">Open Patti (3 digits)</label>
-                <input type="text" name="open_patti" id="pubOpen" maxlength="3" placeholder="e.g. 189" class="adm-input" oninput="previewMatkaFormula()">
-            </div>
-
-            <div>
-                <label style="font-size:0.8rem; font-weight:700;">Close Patti (optional)</label>
-                <input type="text" name="close_patti" id="pubClose" maxlength="3" placeholder="e.g. 130" class="adm-input" oninput="previewMatkaFormula()">
-            </div>
-
-            <div>
-                <label style="font-size:0.8rem; font-weight:700;">Jodi Override (optional)</label>
-                <input type="text" name="jodi_override" maxlength="2" placeholder="Auto" class="adm-input">
-            </div>
-
-            <div>
-                <label style="font-size:0.8rem; font-weight:700;">Color Rule</label>
-                <select name="color_mode" id="pubColor" class="adm-select" onchange="previewMatkaFormula()">
-                    <option value="auto">Auto (Red on Double/5-Cut)</option>
-                    <option value="red">Force Red</option>
-                    <option value="black">Force Black</option>
-                    <option value="green">Force Green Highlight</option>
-                </select>
-            </div>
-
-            <div>
-                <label style="display:flex; align-items:center; gap:6px; font-size:0.82rem; font-weight:700; margin-bottom:6px;">
-                    <input type="checkbox" name="is_holiday" value="1" id="pubHoliday" onchange="previewMatkaFormula()"> Holiday (***-**-***)
-                </label>
-                <label style="display:flex; align-items:center; gap:6px; font-size:0.82rem; font-weight:700;">
-                    <input type="checkbox" name="mark_live" value="1" checked> Mark as Latest Live
-                </label>
-            </div>
-
-            <div>
-                <button type="submit" class="adm-btn adm-btn-emerald" style="width:100%;">🚀 Publish &amp; Sync</button>
-            </div>
-        </form>
-
-        <div id="formulaPreview" style="margin-top:12px; padding:10px 14px; background:#ffffff; border:1.5px dashed #f59e0b; border-radius:10px; font-size:0.86rem; font-weight:700; color:#334155;">
-            Preview: Enter Open Patti to compute Ank &amp; Jodi live.
-        </div>
-    </div>
-
-    {{-- 3. All Markets Live Results, Timings & Full Inline CRUD --}}
-    <div id="sec-markets" class="adm-card" style="border:2px solid #2563eb;">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
-            <h2 style="margin:0;">🏛 All Markets Live Results, Timings &amp; Status (Create, Edit, Update, Delete)</h2>
-            <a href="{{ route('home') }}" target="_blank" class="adm-btn adm-btn-gold adm-btn-sm">🌐 View Live Portal ↗</a>
-        </div>
-
-        <details style="margin-bottom:14px; border:1.5px dashed #2563eb; border-radius:12px; padding:10px; background:#eff6ff;">
-            <summary style="cursor:pointer; font-weight:800; color:#1e40af;">➕ Create New Night Market</summary>
-            <form method="POST" action="{{ route('admin.markets.store') }}" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:10px; align-items:end; margin-top:10px;">
-                @csrf
-                <div>
-                    <label style="font-size:0.75rem; font-weight:700;">Market Name</label>
-                    <input type="text" name="name" placeholder="KOLKATA NIGHT" class="adm-input" required>
-                </div>
-                <div>
-                    <label style="font-size:0.75rem; font-weight:700;">Session</label>
-                    <select name="session_type" class="adm-select">
-                        <option value="night" selected>Night</option>
-                    </select>
-                </div>
-                <div>
-                    <label style="font-size:0.75rem; font-weight:700;">Days/Week</label>
-                    <select name="days_per_week" class="adm-select">
-                        <option value="5">5 Days</option>
-                        <option value="6">6 Days</option>
-                        <option value="7">7 Days</option>
-                    </select>
-                </div>
-                <div>
-                    <label style="font-size:0.75rem; font-weight:700;">Open Time</label>
-                    <input type="text" name="open_time" value="09:00 PM" class="adm-input" required>
-                </div>
-                <div>
-                    <label style="font-size:0.75rem; font-weight:700;">Close Time</label>
-                    <input type="text" name="close_time" value="11:00 PM" class="adm-input" required>
-                </div>
-                <div>
-                    <label style="font-size:0.75rem; font-weight:700;">Status</label>
-                    <select name="live_status" class="adm-select">
-                        <option value="declared">declared</option>
-                        <option value="open_only">open_only</option>
-                        <option value="live">live</option>
-                        <option value="loading">loading</option>
-                        <option value="holiday">holiday</option>
-                    </select>
-                </div>
-                <div style="display:flex; gap:8px; flex-wrap:wrap; font-size:0.74rem; font-weight:700;">
-                    <label><input type="checkbox" name="is_highlighted" value="1"> Highlight</label>
-                    <label><input type="checkbox" name="is_featured" value="1"> Live Box</label>
-                    <label><input type="checkbox" name="is_active" value="1" checked> Active</label>
-                </div>
-                <div>
-                    <button type="submit" class="adm-btn adm-btn-primary" style="width:100%;">Create Market</button>
-                </div>
-            </form>
-        </details>
-
-        <div style="overflow-x:auto;">
-            <table class="adm-table">
-                <thead>
-                    <tr>
-                        <th>Ord</th>
-                        <th>Market &amp; Session</th>
-                        <th>Schedule (Open / Close)</th>
-                        <th>Open / Jodi / Close</th>
-                        <th>Live Status &amp; Ank</th>
-                        <th>Flags</th>
-                        <th>Save / Del / Chart</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach ($markets as $m)
-                        <tr>
-                            <form method="POST" action="{{ route('admin.markets.update', $m) }}">
-                                @csrf
-                                @method('PUT')
-                                <td style="width:55px;"><input type="number" name="sort_order" value="{{ $m->sort_order }}" class="adm-input" style="padding:5px;"></td>
-                                <td style="min-width:150px;">
-                                    <input type="text" name="name" value="{{ $m->name }}" class="adm-input" style="padding:6px; font-weight:800; margin-bottom:4px;">
-                                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:4px;">
-                                        <select name="session_type" class="adm-select" style="padding:4px; font-size:0.74rem;">
-                                            <option value="night" selected>Night</option>
-                                        </select>
-                                        <select name="days_per_week" class="adm-select" style="padding:4px; font-size:0.74rem;">
-                                            @foreach ([5, 6, 7] as $d)
-                                                <option value="{{ $d }}" {{ $m->days_per_week === $d ? 'selected' : '' }}>{{ $d }}d</option>
-                                            @endforeach
-                                        </select>
-                                    </div>
-                                </td>
-                                <td style="min-width:125px;">
-                                    <input type="text" name="open_time" value="{{ $m->open_time }}" class="adm-input" style="padding:5px; margin-bottom:4px; font-size:0.78rem;">
-                                    <input type="text" name="close_time" value="{{ $m->close_time }}" class="adm-input" style="padding:5px; font-size:0.78rem;">
-                                </td>
-                                <td style="min-width:155px;">
-                                    <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:3px;">
-                                        <input type="text" name="open_patti" value="{{ $m->open_patti }}" placeholder="Open" class="adm-input" style="padding:5px; text-align:center;">
-                                        <input type="text" name="jodi" value="{{ $m->jodi }}" placeholder="Jodi" class="adm-input" style="padding:5px; text-align:center; font-weight:800; color:#9f1239;">
-                                        <input type="text" name="close_patti" value="{{ $m->close_patti }}" placeholder="Close" class="adm-input" style="padding:5px; text-align:center;">
-                                    </div>
-                                    <small style="color:#047857; font-weight:700;">Live: {{ $m->formatted_result }}</small>
-                                </td>
-                                <td style="min-width:115px;">
-                                    <select name="live_status" class="adm-select" style="padding:5px; margin-bottom:4px; font-size:0.76rem;">
-                                        @foreach (['declared' => 'Declared', 'open_only' => 'Open Only', 'live' => 'Live', 'loading' => 'Loading...', 'holiday' => 'Holiday'] as $stVal => $stLbl)
-                                            <option value="{{ $stVal }}" {{ $m->live_status === $stVal ? 'selected' : '' }}>{{ $stLbl }}</option>
-                                        @endforeach
-                                    </select>
-                                    <input type="text" name="final_ank" value="{{ $m->final_ank }}" placeholder="Final Ank" class="adm-input" style="padding:5px; text-align:center;">
-                                </td>
-                                <td style="font-size:0.72rem; white-space:nowrap;">
-                                    <label style="display:block;"><input type="checkbox" name="is_highlighted" value="1" {{ $m->is_highlighted ? 'checked' : '' }}> Highlight</label>
-                                    <label style="display:block;"><input type="checkbox" name="is_featured" value="1" {{ $m->is_featured ? 'checked' : '' }}> Live Box</label>
-                                    <label style="display:block;"><input type="checkbox" name="is_active" value="1" {{ $m->is_active ? 'checked' : '' }}> Active</label>
-                                </td>
-                                <td style="white-space:nowrap;">
-                                    <div style="display:flex; gap:4px; margin-bottom:4px;">
-                                        <button type="submit" class="adm-btn adm-btn-emerald adm-btn-sm">Update</button>
-                            </form>
-                                        <form method="POST" action="{{ route('admin.markets.destroy', $m) }}" onsubmit="return confirm('Delete market {{ $m->name }}?')">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button type="submit" class="adm-btn adm-btn-danger adm-btn-sm">Del</button>
-                                        </form>
-                                    </div>
-                                    <div style="display:flex; gap:4px;">
-                                        <a href="{{ route('panel.record', $m->slug) }}" target="_blank" class="adm-btn adm-btn-primary adm-btn-sm">Panel</a>
-                                        <a href="{{ route('admin.panel-editor', ['market' => $m->slug]) }}" class="adm-btn adm-btn-gold adm-btn-sm">Cells</a>
-                                    </div>
-                                </td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
-        </div>
-    </div>
-
-    {{-- 4. Recent Panel & Jodi Chart Cells CRUD --}}
-    <div id="sec-cells" class="adm-card" style="border:2px solid #10b981;">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
-            <h2 style="margin:0;">📅 Recent Panel &amp; Jodi Chart Entries (Edit, Update &amp; Delete)</h2>
-            <a href="{{ route('admin.panel-editor') }}" class="adm-btn adm-btn-emerald adm-btn-sm">Open Full Historical Panel Editor →</a>
-        </div>
-        <div style="overflow-x:auto;">
-            <table class="adm-table">
-                <thead>
-                    <tr>
-                        <th>Market &amp; Date</th>
-                        <th>Open</th>
-                        <th>Jodi</th>
-                        <th>Close</th>
-                        <th>Color</th>
-                        <th>Flags</th>
-                        <th>Actions</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @forelse ($recentEntries as $entry)
-                        <tr>
-                            <form method="POST" action="{{ route('admin.panel-editor.entry.update') }}">
-                                @csrf
-                                <input type="hidden" name="panel_week_id" value="{{ $entry->panel_week_id }}">
-                                <input type="hidden" name="day_index" value="{{ $entry->day_index }}">
-                                <td>
-                                    <strong>{{ $entry->market?->name ?? 'Market' }}</strong><br>
-                                    <small style="color:#64748b;">{{ optional($entry->entry_date)->format('d M Y') }}</small>
-                                </td>
-                                <td style="width:85px;"><input type="text" name="open_patti" value="{{ $entry->open_patti }}" class="adm-input" style="padding:6px; text-align:center;"></td>
-                                <td style="width:70px;"><input type="text" name="jodi" value="{{ $entry->jodi }}" class="adm-input" style="padding:6px; text-align:center; font-weight:800;"></td>
-                                <td style="width:85px;"><input type="text" name="close_patti" value="{{ $entry->close_patti }}" class="adm-input" style="padding:6px; text-align:center;"></td>
-                                <td style="width:105px;">
-                                    <select name="color_mode" class="adm-select" style="padding:6px;">
-                                        @foreach (['auto' => 'Auto', 'red' => 'Red', 'black' => 'Black', 'green' => 'Green'] as $cv => $cl)
-                                            <option value="{{ $cv }}" {{ $entry->color_mode === $cv ? 'selected' : '' }}>{{ $cl }}</option>
-                                        @endforeach
-                                    </select>
-                                </td>
-                                <td style="font-size:0.74rem; white-space:nowrap;">
-                                    <label style="display:block;"><input type="checkbox" name="is_holiday" value="1" {{ $entry->is_holiday ? 'checked' : '' }}> Holiday</label>
-                                    <label style="display:block;"><input type="checkbox" name="is_live" value="1" {{ $entry->is_live ? 'checked' : '' }}> Live</label>
-                                </td>
-                                <td style="white-space:nowrap;">
-                                    <button type="submit" class="adm-btn adm-btn-emerald adm-btn-sm">Update</button>
-                            </form>
-                                    <form method="POST" action="{{ route('admin.panel-editor.entry.delete', $entry) }}" style="display:inline;" onsubmit="return confirm('Delete this entry?')">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button type="submit" class="adm-btn adm-btn-danger adm-btn-sm">Delete</button>
-                                    </form>
-                                </td>
-                        </tr>
-                    @empty
-                        <tr><td colspan="7" style="color:#64748b;">No recent entries yet.</td></tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
-    </div>
-
-    {{-- 5. Free Guessing Daily Inline CRUD --}}
-    <div id="sec-guessing" class="adm-card" style="border:2px solid #ec4899;">
-        <h2>🎯 Free Guessing Daily Cards (Create, Edit, Update, Delete)</h2>
-        <form method="POST" action="{{ route('admin.result-widgets.guessing.store') }}" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(160px, 1fr)); gap:8px; align-items:end; margin-bottom:12px;">
-            @csrf
-            <input type="text" name="market_name" value="WEST BENGAL BAZAR" placeholder="Market" class="adm-input" required>
-            <input type="text" name="ank_numbers" placeholder="Ank (e.g. 1 - 6 - 4 - 8)" class="adm-input" required>
-            <input type="text" name="jodi_numbers" placeholder="Jodi (16, 61...)" class="adm-input">
-            <input type="text" name="patti_numbers" placeholder="Patti (189, 130...)" class="adm-input">
-            <button type="submit" class="adm-btn adm-btn-magenta">+ Add Guessing</button>
-        </form>
-
-        <div style="overflow-x:auto;">
-            <table class="adm-table">
-                <thead><tr><th>Market</th><th>Ank</th><th>Jodi</th><th>Patti</th><th>Actions</th></tr></thead>
-                <tbody>
-                    @foreach ($guessings as $g)
-                        <tr>
-                            <form method="POST" action="{{ route('admin.result-widgets.guessing.update', $g) }}">
-                                @csrf
-                                @method('PUT')
-                                <td><input type="text" name="market_name" value="{{ $g->market_name }}" class="adm-input" style="padding:6px;"></td>
-                                <td><input type="text" name="ank_numbers" value="{{ $g->ank_numbers }}" class="adm-input" style="padding:6px;"></td>
-                                <td><input type="text" name="jodi_numbers" value="{{ $g->jodi_numbers }}" class="adm-input" style="padding:6px;"></td>
-                                <td><input type="text" name="patti_numbers" value="{{ $g->patti_numbers }}" class="adm-input" style="padding:6px;"></td>
-                                <td style="white-space:nowrap;">
-                                    <button type="submit" class="adm-btn adm-btn-emerald adm-btn-sm">Save</button>
-                            </form>
-                                    <form method="POST" action="{{ route('admin.result-widgets.guessing.delete', $g) }}" style="display:inline;">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button type="submit" class="adm-btn adm-btn-danger adm-btn-sm">Del</button>
-                                    </form>
-                                </td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
-        </div>
-    </div>
-
-    {{-- 6. Tips, 1st Turn, Running Turn & Super Jodi Overview --}}
-    <div id="sec-tips" class="adm-card" style="border:2px solid #dc2626;">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
-            <h2 style="margin:0;">🔥 Tips &amp; Tricks (1st Turn, Running Turn &amp; Super Jodi)</h2>
-            <a href="{{ route('admin.tips') }}" class="adm-btn adm-btn-magenta adm-btn-sm">+ Create / Edit Full 4×6 Turn Matrix →</a>
-        </div>
-        <div style="overflow-x:auto;">
-            <table class="adm-table">
-                <thead><tr><th>Date</th><th>Market</th><th>Super Jodi</th><th>Badge</th><th>Actions</th></tr></thead>
-                <tbody>
-                    @foreach ($tips as $tip)
-                        <tr>
-                            <td><strong>{{ optional($tip->tip_date)->format('d/m/Y') }}</strong></td>
-                            <td>{{ $tip->market?->name }}</td>
-                            <td style="font-weight:800; color:#b91c1c;">{{ $tip->super_jodi }}</td>
-                            <td>{{ $tip->note_badge }}</td>
-                            <td style="white-space:nowrap;">
-                                <a href="{{ route('admin.tips') }}" class="adm-btn adm-btn-primary adm-btn-sm">Edit Matrix</a>
-                                <form method="POST" action="{{ route('admin.tips.delete', $tip) }}" style="display:inline;" onsubmit="return confirm('Delete this tip card?')">
-                                    @csrf
-                                    @method('DELETE')
-                                    <button type="submit" class="adm-btn adm-btn-danger adm-btn-sm">Del</button>
-                                </form>
-                            </td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
-        </div>
     </div>
 @endsection
 
@@ -486,8 +342,8 @@
         const jodi = `${openAnk}${closeAnk}`;
         const diff = Math.abs(openAnk - closeAnk);
         const isRed = (diff === 0 || diff === 5);
-        const mode = document.getElementById('pubColor').value;
-        let badge = isRed ? '<span style="color:#dc2626">RED (' + (diff === 0 ? 'Double / Full Red' : '5-Cut / Half Red') + ')</span>' : '<span style="color:#0f172a">BLACK (Standard Jodi)</span>';
+        const mode = document.getElementById('wbPubColor').value;
+        let badge = isRed ? '<span style="color:#dc2626">RED (' + (diff === 0 ? 'Double' : '5-Cut') + ')</span>' : '<span style="color:#0f172a">BLACK</span>';
         if (mode !== 'auto') badge = `<span style="text-transform:uppercase; font-weight:800;">FORCED ${mode}</span>`;
         out.innerHTML = `Preview: <strong style="color:#9f1239">${open}-${jodi}-${close}</strong> &bull; Auto Color: ${badge}`;
     }

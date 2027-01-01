@@ -24,7 +24,7 @@
     @endif
 
     @forelse ($tips as $tip)
-        @include('partials.tips-card', ['market' => $tip->market ?? $selectedMarket, 'tip' => $tip, 'showAllTipsButton' => false])
+        @include('partials.tips-card', ['market' => $tip->market ?? $selectedMarket, 'tip' => $tip, 'showAllTipsButton' => false, 'isArchiveList' => ! $loop->first])
     @empty
         <div class="wb-para-box">
             <h2>No Tips &amp; Tricks Published Yet</h2>

@@ -243,7 +243,7 @@ HTML;
             'password' => 'admin123',
         ])->assertRedirect('/admin');
 
-        $this->get('/admin')->assertOk()->assertSee('All-in-One Website &amp; Results Management Dashboard', false);
+        $this->get('/admin')->assertOk()->assertSee('West Bengal Bazar — Control Dashboard');
 
         $this->actingAs($admin)->post('/admin/publish-result', [
             'market_id' => $nightMarket->id,
@@ -368,10 +368,13 @@ HTML;
 
         $this->actingAs($admin)->get('/admin')->assertOk()
             ->assertSee('Live Refresh Engine')
-            ->assertSee('All Markets Live Results')
-            ->assertSee('Free Guessing Daily Cards')
-            ->assertDontSee('Starline &amp; 36 Bazar Outcomes', false)
-            ->assertDontSee('Weekly Fix Open-Close Tables');
+            ->assertSee('Section 1: West Bengal Bazar Today Result')
+            ->assertSee('Section 2: West Bengal Bazar Super Jodi')
+            ->assertSee('Section 3: West Bengal Bazar Panel')
+            ->assertSee('WB Bazar Today Result')
+            ->assertSee('WB Bazar Super Jodi')
+            ->assertDontSee('Blog Articles')
+            ->assertDontSee('Pages &amp; Messages', false);
 
         $this->actingAs($admin)->get('/admin/panel-editor')->assertOk()
             ->assertSee('wb-pagination')
@@ -548,5 +551,48 @@ HTML;
 </body></html>
 HTML;
         $this->assertSame([], $service->parseTipsArchiveHtml($bogusTipHtml));
+    }
+
+    public function test_west_bengal_bazar_daily_auto_date_and_dedicated_admin_crud(): void
+    {
+        // Frontend West Bengal Bazar card automatically shows today's IST date
+        $expectedDate = now('Asia/Kolkata')->format('d/m/Y');
+        $this->get('/')->assertOk()->assertSee($expectedDate);
+
+        $admin = User::query()->where('email', 'admin@westbengalbazar.local')->firstOrFail();
+        $wb = Market::query()->where('slug', 'west-bengal-bazar')->firstOrFail();
+
+        // Dedicated Today Result CRUD page + Clear/Reset
+        $this->actingAs($admin)->get('/admin/today-result')->assertOk()
+            ->assertSee('West Bengal Bazar Today Result')
+            ->assertSee($wb->formatted_result);
+
+        $this->actingAs($admin)->post('/admin/markets/'.$wb->id.'/reset')->assertRedirect();
+        $this->assertSame('Loading...', $wb->fresh()->formatted_result);
+
+        // Quick Super Jodi create & update without full turn matrices
+        $this->actingAs($admin)->post('/admin/tips', [
+            'market_id' => $wb->id,
+            'tip_date' => '2027-01-01',
+            'super_jodi' => '55-00-50-05',
+            'note_badge' => 'DAILY SUPER JODI',
+        ])->assertRedirect();
+
+        $tip = TipTrick::query()->where('market_id', $wb->id)->where('super_jodi', '55-00-50-05')->firstOrFail();
+        $this->get('/')->assertOk()->assertSee('55-00-50-05');
+
+        $this->actingAs($admin)->put('/admin/tips/'.$tip->id, [
+            'market_id' => $wb->id,
+            'tip_date' => '2027-01-01',
+            'super_jodi' => '11-66-16-61',
+            'note_badge' => 'UPDATED JODI',
+            'is_active' => '1',
+        ])->assertRedirect();
+
+        $this->get('/')->assertOk()->assertSee('11-66-16-61');
+
+        $this->actingAs($admin)->get('/admin/tips?market=west-bengal-bazar')->assertOk()
+            ->assertSee('West Bengal Bazar Super Jodi')
+            ->assertSee('11-66-16-61');
     }
 }

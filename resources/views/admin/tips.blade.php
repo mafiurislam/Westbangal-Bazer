@@ -1,11 +1,22 @@
 @extends('layouts.admin')
 
-@section('title', 'Tips, 1st Turn, Running Turn & Super Jodi CRUD')
-@section('page_title', 'Tips & Tricks Manager (1st Turn, Running Turn & Super Jodi)')
+@section('title', 'West Bengal Bazar Super Jodi & Turn Tips CRUD')
+@section('page_title', 'West Bengal Bazar — Super Jodi & Turn Manager')
 
 @section('content')
+    <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px;">
+        <a href="{{ route('admin.tips', ['market' => 'west-bengal-bazar']) }}"
+           class="adm-btn {{ ($selectedMarket && $selectedMarket->slug === 'west-bengal-bazar') ? 'adm-btn-magenta' : 'adm-btn-gold' }} adm-btn-sm">
+            🔥 West Bengal Bazar Super Jodi
+        </a>
+        <a href="{{ route('admin.tips') }}"
+           class="adm-btn {{ !$selectedMarket ? 'adm-btn-primary' : 'adm-btn-cyan' }} adm-btn-sm">
+            📋 All Night Markets
+        </a>
+    </div>
+
     <div class="adm-card" style="border:2px solid #ec4899; background:linear-gradient(180deg, #fdf2f8 0%, #ffffff 100%);">
-        <h2>➕ Add New Daily Tips &amp; Tricks Card (4×6 Turn Matrix)</h2>
+        <h2>➕ Add New Super Jodi &amp; Turn Card (4×6 Matrix)</h2>
         <form method="POST" action="{{ route('admin.tips.store') }}" style="display:grid; gap:14px;">
             @csrf
             <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:10px;">
@@ -13,13 +24,13 @@
                     <label style="font-size:0.78rem; font-weight:700;">Market</label>
                     <select name="market_id" class="adm-select" required>
                         @foreach ($markets as $m)
-                            <option value="{{ $m->id }}" {{ $m->slug === 'west-bengal-bazar' ? 'selected' : '' }}>{{ $m->name }}</option>
+                            <option value="{{ $m->id }}" {{ ($selectedMarket?->slug ?? 'west-bengal-bazar') === $m->slug ? 'selected' : '' }}>{{ $m->name }}</option>
                         @endforeach
                     </select>
                 </div>
                 <div>
                     <label style="font-size:0.78rem; font-weight:700;">Tip Date</label>
-                    <input type="date" name="tip_date" value="{{ now()->toDateString() }}" class="adm-input" required>
+                    <input type="date" name="tip_date" value="{{ now('Asia/Kolkata')->toDateString() }}" class="adm-input" required>
                 </div>
                 <div>
                     <label style="font-size:0.78rem; font-weight:700;">Super Jodi Numbers</label>
