@@ -47,18 +47,29 @@
             </div>
 
             <div>
-                <label style="font-size:0.8rem; font-weight:700;">Open Patti (3 digits)</label>
+                <label style="font-size:0.8rem; font-weight:700;">🌙 10:00 PM Result — Open Patti (Left Lion)</label>
                 <input type="text" name="open_patti" id="wbPubOpen" value="{{ $wbMarket->open_patti !== '***' ? $wbMarket->open_patti : '' }}" maxlength="3" placeholder="e.g. 189" class="adm-input" oninput="wbPreviewFormula()">
             </div>
 
             <div>
-                <label style="font-size:0.8rem; font-weight:700;">Close Patti (optional)</label>
-                <input type="text" name="close_patti" id="wbPubClose" value="{{ $wbMarket->close_patti !== '***' ? $wbMarket->close_patti : '' }}" maxlength="3" placeholder="e.g. 130" class="adm-input" oninput="wbPreviewFormula()">
+                <label style="font-size:0.8rem; font-weight:700;">🌑 12:00 AM Result — Close Patti (Right Lion)</label>
+                <input type="text" name="close_patti" id="wbPubClose" value="{{ $wbMarket->close_patti !== '***' ? $wbMarket->close_patti : '' }}" maxlength="3" placeholder="e.g. 130 (blank = 10 PM only)" class="adm-input" oninput="wbPreviewFormula()">
             </div>
 
             <div>
                 <label style="font-size:0.8rem; font-weight:700;">Jodi Override (optional)</label>
                 <input type="text" name="jodi_override" maxlength="2" placeholder="Auto" class="adm-input">
+            </div>
+
+            <div>
+                <label style="font-size:0.8rem; font-weight:700;">🦁 Lion Roar Side Mode</label>
+                <select name="wb_lion_mode" class="adm-select">
+                    @php $lionMode = $settings['wb_lion_mode'] ?? 'auto'; @endphp
+                    <option value="auto" {{ $lionMode === 'auto' ? 'selected' : '' }}>Auto (10 PM Left / 12 AM Right)</option>
+                    <option value="left" {{ $lionMode === 'left' ? 'selected' : '' }}>Force Left Lion (10:00 PM)</option>
+                    <option value="right" {{ $lionMode === 'right' ? 'selected' : '' }}>Force Right Lion (12:00 AM)</option>
+                    <option value="alternate" {{ $lionMode === 'alternate' ? 'selected' : '' }}>Alternate Left ↔ Right</option>
+                </select>
             </div>
 
             <div>

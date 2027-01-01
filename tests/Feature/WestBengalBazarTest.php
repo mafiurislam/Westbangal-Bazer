@@ -601,6 +601,9 @@ HTML;
         $home = $this->get('/');
         $home->assertOk()
             ->assertSee('images/lion-roar.webm')
+            ->assertSee('wb-wave-strip')
+            ->assertSee('wb-wave-track')
+            ->assertSee('wb-slot-matrix')
             ->assertSee('data-wb-roar-stage', false)
             ->assertSee('10:00 PM (Left Roar)')
             ->assertSee('12:00 AM (Right Roar)')
@@ -608,6 +611,24 @@ HTML;
             ->assertSee('data-open-ank="8"', false)
             ->assertSee('data-close-patti="130"', false)
             ->assertSee('data-close-ank="4"', false);
+
+        // When Admin publishes 10:00 PM Open Patti only (open_only), Lion automatically runs Left side continuously
+        $admin = User::query()->where('email', 'admin@westbengalbazar.local')->firstOrFail();
+        $wb = Market::query()->where('slug', 'west-bengal-bazar')->firstOrFail();
+        $this->actingAs($admin)->post('/admin/publish-result', [
+            'market_id' => $wb->id,
+            'entry_date' => '2027-01-01',
+            'open_patti' => '245',
+            'close_patti' => '',
+            'color_mode' => 'auto',
+            'wb_lion_mode' => 'auto',
+            'mark_live' => '1',
+        ])->assertRedirect();
+
+        $this->get('/')->assertOk()
+            ->assertSee('data-initial-phase="left"', false)
+            ->assertSee('data-open-patti="245"', false)
+            ->assertSee('data-open-ank="1"', false);
 
         // Other markets like Main Bazar do not use the West Bengal lion roar video
         $this->get('/panel-chart-record/main-bazar')->assertOk()

@@ -164,9 +164,14 @@ class DashboardController extends Controller
             'close_patti' => ['nullable', 'regex:/^\d{3}$/'],
             'jodi_override' => ['nullable', 'regex:/^(\d{1,2}|\*\*)$/'],
             'color_mode' => ['required', 'in:auto,red,black,green'],
+            'wb_lion_mode' => ['nullable', 'in:auto,left,right,alternate'],
             'is_holiday' => ['nullable', 'boolean'],
             'mark_live' => ['nullable', 'boolean'],
         ]);
+
+        if (! empty($validated['wb_lion_mode'])) {
+            SiteSetting::setValue('wb_lion_mode', $validated['wb_lion_mode']);
+        }
 
         $market = Market::query()->findOrFail($validated['market_id']);
         $isHoliday = $request->boolean('is_holiday');
