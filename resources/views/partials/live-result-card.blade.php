@@ -21,17 +21,7 @@
                     : '?');
 
             $lionMode = $settings['wb_lion_mode'] ?? \App\Models\SiteSetting::getValue('wb_lion_mode', 'auto');
-            $istHour = (int) now('Asia/Kolkata')->format('G');
-            $initialPhase = match ($lionMode) {
-                'left' => 'left',
-                'right' => 'right',
-                'alternate' => 'left',
-                default => match (true) {
-                    $istHour >= 22 => 'left',
-                    $istHour < 6 => 'right',
-                    default => ($market->live_status === 'open_only' || ! $hasClose) ? 'left' : 'right',
-                },
-            };
+            $initialPhase = $lionMode === 'right' ? 'right' : 'left';
 
             $waveItems = [
                 ['patti' => $openPatti, 'ank' => $openAnk],
@@ -172,17 +162,12 @@
                         const resolveAutoPhase = (currentPhase) => {
                             if (lionMode === 'left') return 'left';
                             if (lionMode === 'right') return 'right';
-                            if (lionMode === 'alternate') return currentPhase === 'left' ? 'right' : 'left';
-                            // Night-only schedule (IST):
-                            // 10:00 PM - 11:59 PM => Left Lion continuous; 12:00 AM - 05:59 AM => Right Lion continuous
-                            const istHour = getIstHour();
-                            if (istHour >= 22) {
+                            // Daily 2-result sequence:
+                            // 1st => 10:00 PM (Left Lion Roar), then if 12:00 AM Close is set => 2nd => 12:00 AM (Right Lion Roar)
+                            if (isOpenOnly || !hasClose) {
                                 return 'left';
                             }
-                            if (istHour < 6) {
-                                return 'right';
-                            }
-                            return (isOpenOnly || !hasClose) ? 'left' : 'right';
+                            return currentPhase === 'left' ? 'right' : 'left';
                         };
 
                         const applyPhaseContent = () => {

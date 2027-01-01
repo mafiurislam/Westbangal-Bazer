@@ -611,6 +611,8 @@ HTML;
             ->assertDontSee('10:00 PM (Left Roar)')
             ->assertDontSee('12:00 AM (Right Roar)')
             ->assertSee('data-wb-roar-stage', false)
+            ->assertSee('data-initial-phase="left"', false)
+            ->assertSee('data-has-close="1"', false)
             ->assertSee('data-open-patti="189"', false)
             ->assertSee('data-open-ank="8"', false)
             ->assertSee('data-close-patti="130"', false)
